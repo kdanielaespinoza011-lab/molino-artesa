@@ -5,12 +5,13 @@
      quedaron en el celular, aunque la app esté cerrada (Android).
    Si cambia index.html, suba también este archivo con otra VERSION.
    ================================================================== */
-const VERSION = 'molino-2026-12-15';
+// Nombre distinto al del programa anterior, para que el celular no use su copia vieja.
+const VERSION = 'molino-app-2026-12-15';
 const FUENTES = 'molino-fuentes';
 const BASICOS = ['./', './index.html', './config.js', './manifest.webmanifest', './icono-192.png', './icono-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASICOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(BASICOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
