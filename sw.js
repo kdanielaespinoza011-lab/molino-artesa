@@ -6,7 +6,7 @@
    Si cambia index.html, suba también este archivo con otra VERSION.
    ================================================================== */
 // Nombre distinto al del programa anterior, para que el celular no use su copia vieja.
-const VERSION = 'molino-app-2026-12-15';
+const VERSION = 'molino-app-2026-12-22';
 const FUENTES = 'molino-fuentes';
 const BASICOS = ['./', './index.html', './config.js', './manifest.webmanifest', './icono-192.png', './icono-512.png'];
 

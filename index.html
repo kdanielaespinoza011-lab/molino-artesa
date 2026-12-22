@@ -154,7 +154,7 @@ nav.tabs button.on .t{font-weight:600}
 .reloj{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 14px;text-align:center;display:flex;flex-direction:column;gap:9px}
 .reloj .n{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .reloj .e{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
-.insumo{display:grid;grid-template-columns:24px minmax(0,1fr) 50px 74px;gap:8px;align-items:center;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px;min-height:44px}
+.insumo{display:grid;grid-template-columns:24px minmax(0,1fr) 54px minmax(70px,auto);gap:8px;align-items:center;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px;min-height:44px}
 .insumo input{width:22px;height:22px;margin:0;accent-color:var(--green)}
 .insumo .p{text-align:right;color:var(--muted)}
 .insumo .k{text-align:right;font-weight:600;white-space:nowrap}
@@ -164,6 +164,30 @@ nav.tabs button.on .t{font-weight:600}
 .dos:first-child{border-top:0;font-size:11px;font-weight:600}
 .dos .r{text-align:right}
 .mp-h,.mp-f{grid-template-columns:minmax(0,1fr) 58px 70px 34px}
+/* Molienda por pasos: orden → molienda → pruebas */
+.pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+.pasos li{display:flex;align-items:center;gap:7px;padding:8px 9px;border-radius:10px;background:var(--beige);color:var(--muted);font-size:13px;font-weight:600;min-width:0}
+.pasos li .n{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--card);font-size:12px;flex:none}
+.pasos li .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pasos li.on{background:var(--green);color:#fff}.pasos li.on .n{color:var(--green)}
+.pasos li.hecho{background:var(--green-soft);color:var(--green-ink)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.reloj .btn-mini{font-size:13px}
+/* Orden de producción: filas editables */
+.om{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 58px 22px;gap:4px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.om.od{grid-template-columns:minmax(0,1fr) 68px 56px 22px}
+.om .in{padding:8px 6px;font-size:14px;min-height:40px;min-width:0}
+.om>.in:first-child{font-size:12.5px;padding:8px 5px}
+.om .r{text-align:right}
+.om.h{border-top:0;font-size:11px;font-weight:600;color:var(--muted);padding:0 0 2px}
+.om .x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;min-height:40px;padding:0}
+/* Resultados por ronda */
+.ronda{border-top:1px solid var(--line);padding:10px 0 6px;display:flex;flex-direction:column;gap:2px}
+.ronda:first-of-type{border-top:0}
+.rl{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;flex-wrap:wrap}
+.rl>span:first-child{flex:1;min-width:120px}
+.rl .v{font-weight:600;white-space:nowrap}
+.aj{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:17px;margin:4px 0 2px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#506746">
@@ -185,6 +209,11 @@ nav.tabs button.on .t{font-weight:600}
    · Instalada desde GitHub Pages se abre sin internet y habla con el
      servidor de Apps Script por fetch (enlace en config.js).
    · El celular queda recordado: no vuelve a pedir la contraseña.
+   · Molienda por pasos: foto de la orden de producción (se lee y se guarda
+     solo la información), temporizador editable, pruebas por ronda con
+     ajustes cuando salen fuera de límites, y descarga a la cisterna.
+   · Administradores ven resultados y lecturas; operadores solo registran
+     y corrigen lo del mismo día.
    · Cada registro (molienda, controles, pruebas) se guarda primero en el
      celular y se envía a la hoja cuando hay internet, sin repetirse;
      con la app cerrada lo envía el service worker.
@@ -193,7 +222,7 @@ const URL_HOJA = 'https://docs.google.com/spreadsheets/d/1LIFQpRcFPomwTkvMvt8tR4
 const EN_GOOGLE = !!(window.google && google.script && google.script.run);
 const URL_SERVICIO = String(window.MOLINO_SERVICIO || '').trim();
 const SERVICIO_LISTO = EN_GOOGLE || /^https:\/\/script\.google(usercontent)?\.com\/.+|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(URL_SERVICIO);
-const VERSION_APP = '2026-12-15';
+const VERSION_APP = '2026-12-22';
 const LOGO_CLARO = 'data:image/png;base64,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';
 const LOGO_OSCURO = 'data:image/png;base64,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';
 const ZONA = 'America/Bogota';
@@ -236,6 +265,8 @@ const ICON = {
   celular: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
   enviar: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1 0 9.5"/><path d="M12 12v8"/><path d="m9 15 3-3 3 3"/>',
   molino: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v6"/><path d="M18.9 16 13.7 13"/><path d="M5.1 16l5.2-3"/>',
+  camara: '<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/>',
+  ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   sinred: '<path d="M2.5 8.5a14 14 0 0 1 19 0"/><path d="M5.5 12a9.5 9.5 0 0 1 13 0"/><path d="M8.7 15.4a5 5 0 0 1 6.6 0"/><path d="M12 19h.01"/><path d="M3 3l18 18"/>'
 };
 function ic(n, color, size, sw) {
@@ -387,6 +418,325 @@ function controlesDe(m) {
 }
 function mmssLargo(s) { s = Math.max(0, Math.round(Math.abs(s))); const m = Math.floor(s / 60), r = s % 60; return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0'); }
 const dl3 = xs => '<div class="dl3">' + xs.map(x => '<div><span class="xs muted">' + x[0] + '</span><div class="b" style="font-size:15px">' + x[1] + '</div></div>').join('') + '</div>';
+/* ---------------- Orden de producción: del texto de la foto a datos ----------------
+   La foto se lee en el servidor (Google Drive la convierte en texto) y aquí se
+   interpreta. El texto puede venir fila por fila («FELDESPATO … 14,0% 0,00% 112 112»)
+   o columna por columna (todos los nombres, luego todos los %, luego los kilos):
+   se prueban las dos formas y lo que falte se completa con la fórmula guardada.
+   El operario revisa y corrige todo antes de confirmar. La foto no se guarda. */
+const MATERIALES_BASE = ['FELDESPATO MOLIDO M-200', 'OLD MINE #4', 'CARBONATO DE CALCIO', 'TALCO CERAMICO',
+  'SILICE MOLIDO M-200', 'MARTIN L-5', 'CAOLIN KN-83', 'CAOLIN MORO'];
+const MESES_CORTOS = { ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12 };
+const sinTildes = s => String(s === null || s === undefined ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const claveTxt = s => sinTildes(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+/** Tipo de pasta por la letra final del código: C = colado, T = torneado. */
+function tipoPorCodigo(codigo) {
+  const c = claveTxt(codigo);
+  return /\dC$/.test(c) ? 'colado' : /\dT$/.test(c) ? 'torneado' : '';
+}
+/** Fórmula guardada cuyo código coincide (sin importar puntos, guiones o espacios). */
+function formulaPorCodigo(codigo) {
+  const c = claveTxt(codigo);
+  if (!c) return null;
+  return filas('formulaciones').find(p => claveTxt(p.codigo) === c) || null;
+}
+function nombresMateriales() {
+  const s = new Set(MATERIALES_BASE);
+  filas('formulaciones').forEach(p => materias(p).forEach(m => { if (m.nombre) s.add(String(m.nombre).toUpperCase().trim()); }));
+  return Array.from(s);
+}
+/** «14,0» · «0,613» · «4.900» · «1.234,5» → número. */
+function numTxt(s) {
+  let t = String(s).trim();
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  else if (/,/.test(t) && /\./.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else t = t.replace(',', '.');
+  const n = parseFloat(t);
+  return isNaN(n) ? null : n;
+}
+/** Números sueltos del texto (no los que son parte de un nombre: M-200, #4, KN-83). */
+function numerosDe(linea) {
+  const out = [], re = /(\d+(?:[.,]\d+)*)\s*(%|GRAMOS|GRS?|G(?![A-Z])|KG|CM|MIN(?:UTOS)?|SEG)?/g;
+  let m;
+  while ((m = re.exec(linea))) {
+    const antes = m.index ? linea[m.index - 1] : ' ';
+    if (/[A-Z0-9#\-.,\/]/.test(antes)) continue;
+    const v = numTxt(m[1]);
+    if (v === null) continue;
+    const u = (m[2] || '').replace(/^GRAMOS$|^GRS?$|^G$/, 'G').replace(/^MINUTOS$/, 'MIN');
+    out.push({ v: v, u: u, txt: m[0], i: m.index });
+  }
+  return out;
+}
+const palabras = s => sinTildes(s).toUpperCase().split(/[^A-Z0-9]+/).filter(w => w.length >= 2 || /\d/.test(w));
+function parecido(a, b) {
+  if (a === b) return true;
+  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let d = 0;
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return true;
+}
+/** Qué material nombra una línea (o null): la mayoría de sus palabras tienen que estar. */
+function materialDeLinea(linea, nombres) {
+  const ws = palabras(linea.replace(/(\s\d+(?:[.,]\d+)*\s*%?)+\s*$/, ''));
+  if (!ws.length) return null;
+  let mejor = null, pm = 0;
+  nombres.forEach(n => {
+    const nw = palabras(n);
+    if (!nw.length) return;
+    const hay = nw.filter(w => ws.some(x => parecido(x, w))).length;
+    const p = hay / nw.length;
+    // «CAOLIN» solo no basta para decidir entre KN-83 y MORO.
+    if (p >= 0.66 && (hay >= 2 || nw.length === 1) && p > pm) { pm = p; mejor = n; }
+  });
+  return mejor;
+}
+/** Busca n números seguidos cuya suma esté cerca de la meta. */
+function ventana(vals, n, meta, tol, desde) {
+  for (let i = desde || 0; i + n <= vals.length; i++) {
+    const s = vals.slice(i, i + n).reduce((a, x) => a + x.v, 0);
+    if (Math.abs(s - meta) <= tol) return { i: i, xs: vals.slice(i, i + n) };
+  }
+  return null;
+}
+function fechaTexto(t) {
+  const out = [];
+  let m;
+  const re1 = /(\d{1,2})\s*[-\/ ]\s*(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|SET|OCT|NOV|DIC)[A-Z]*\.?\s*[-\/ ]\s*(\d{2,4})/g;
+  while ((m = re1.exec(t))) out.push({ i: m.index, d: +m[1], mes: MESES_CORTOS[m[2]], a: +m[3] });
+  const re2 = /(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/g;
+  while ((m = re2.exec(t))) out.push({ i: m.index, d: +m[1], mes: +m[2], a: +m[3] });
+  return out.sort((a, b) => a.i - b.i).filter(x => x.d >= 1 && x.d <= 31 && x.mes >= 1 && x.mes <= 12)
+    .map(x => { const a = x.a < 100 ? 2000 + x.a : x.a; return a + '-' + String(x.mes).padStart(2, '0') + '-' + String(x.d).padStart(2, '0'); });
+}
+
+/** Del texto leído a los datos de la orden (lo que no se encuentra queda vacío). */
+function leerTextoOrden(texto) {
+  const T = sinTildes(texto).toUpperCase().replace(/\r/g, '').replace(/[“”]/g, '"');
+  const lineas = T.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const r = { codigo: '', numero: '', fecha_formula: '', fecha_molienda: '', total_kg: null, humedad_pct: null, agua_kg: null, agua_cm: null,
+    tiempo_min: null, residuo: '', viscosidad: '', deflos: [], materias: [], leidos: 0 };
+  // Código: primero uno de las fórmulas guardadas; si no, uno con forma de código (L6.6C, A56-2T).
+  const codigos = filas('formulaciones').map(p => String(p.codigo || '').trim()).filter(Boolean)
+    .sort((a, b) => claveTxt(b).length - claveTxt(a).length);
+  const plano = claveTxt(T);
+  const conocido = codigos.find(c => {
+    const k = claveTxt(c);
+    return k.length >= 3 && (new RegExp('(^|[^A-Z0-9])' + c.toUpperCase().replace(/[.\-\s]/g, '[\\s.,\\-]?') + '(?![A-Z0-9])').test(T) || (plano.indexOf('PASTA' + k) >= 0));
+  });
+  const mc = T.match(/(?:PASTA|CODIGO:?)\s*([A-Z]{1,3}\s?\d{1,3}\s?[.,\-]\s?\d{1,2}\s?[CT])(?![A-Z0-9])/) ||
+             T.match(/(?:^|[^A-Z0-9])([A-Z]{1,3}\d{1,3}[.,\-]\d{1,2}[CT])(?![A-Z0-9])/);
+  if (conocido) r.codigo = conocido;
+  else if (mc) r.codigo = mc[1].replace(/\s/g, '').replace(',', '.').replace(/^([A-Z]+\d+)-(\d+[CT])$/, '$1.$2');
+  // Número de molienda (solo si hay un número justo después de «MOLIENDA #»).
+  const mn = T.match(/MOLIENDA\s*(?:N[O°º.]*|#)\s*:?\s*(\d{1,6})(?![\d\-\/])/);
+  if (mn) r.numero = mn[1];
+  const fs = fechaTexto(T);
+  r.fecha_formula = fs[0] || ''; r.fecha_molienda = fs[1] || '';
+  const mt = T.match(/CANT(?:IDAD)?\.?\s*TOTAL\D{0,25}?(\d{2,5}(?:[.,]\d+)?)(?!\s*%)/);
+  if (mt) r.total_kg = numTxt(mt[1]);
+  const mr = T.match(/(\d+(?:[.,]\d+)?)\s*%?\s*A\s*(\d+(?:[.,]\d+)?)\s*%/);
+  if (mr) r.residuo = mr[1].replace('.', ',') + ' % a ' + mr[2].replace('.', ',') + ' %';
+  const mcm = T.match(/(\d+(?:[.,]\d+)?)\s*CM\b/);
+  if (mcm) r.agua_cm = numTxt(mcm[1]);
+  const mmin = T.match(/(\d{1,3})\s*MIN(?:UTOS)?\b/);
+  if (mmin) r.tiempo_min = +mmin[1];
+  const mvis = T.match(/VISCOSIDAD\D{0,10}?(\d+(?:[.,]\d+)?)\s*SEG/);
+  if (mvis) r.viscosidad = mvis[1];
+
+  // Todos los números del texto, con su línea (los mismos objetos se marcan al usarlos).
+  const todos = [];
+  lineas.forEach((l, i) => numerosDe(l).forEach(x => todos.push(Object.assign({ linea: i }, x))));
+  const usados = new Set();
+  // Materiales: líneas con nombre conocido, o lo que está entre «MATERIAL» y «TOTAL».
+  const nombres = nombresMateriales();
+  const filasMat = [];
+  let enTabla = false;
+  lineas.forEach((l, i) => {
+    if (/^MATERIAL(ES)?\b/.test(l)) { enTabla = true; return; }
+    if (/^TOTAL\b/.test(l)) { enTabla = false; return; }
+    const n = materialDeLinea(l, nombres);
+    const soloTexto = l.replace(/(\s\d+(?:[.,]\d+)*\s*%?)+\s*$/, '');
+    const cabecera = /FORMULA|HUMEDAD|PESO|NETO|BRUTO|\(KG\)|^KG$|AGUA|DEFLOCULANTE|TRIPOLI|CANT|CODIGO|FECHA|MOLIENDA|ARTESA|RESIDUO|VISCO|TIEMPO|PARA /.test(soloTexto);
+    if (n || (enTabla && !cabecera && /[A-Z]{3}/.test(soloTexto))) {
+      const nombre = n || soloTexto.trim();
+      if (!filasMat.some(x => x.nombre === nombre)) filasMat.push({ nombre: nombre, i: i, nums: todos.filter(t => t.linea === i && t.i >= soloTexto.length - 1) });
+    }
+  });
+  const N = filasMat.length;
+  const enMat = new Set(filasMat.map(x => x.i));
+  // a) fila por fila
+  let porFila = 0;
+  const mats = filasMat.map(x => {
+    const pc = x.nums.filter(n => n.u === '%'), en = x.nums.filter(n => !n.u);
+    const o = { nombre: x.nombre, pct: pc[0] ? pc[0].v : null, hum: pc[1] ? pc[1].v : null, neto: en[0] ? en[0].v : null, bruto: en[1] ? en[1].v : (en[0] ? en[0].v : null) };
+    [pc[0], pc[1], en[0], en[1]].forEach(t => { if (t) usados.add(t); });
+    if (o.pct !== null || o.neto !== null) porFila++;
+    return o;
+  });
+  // b) columna por columna (solo si fila por fila no trajo casi nada)
+  if (N >= 2 && porFila < Math.ceil(N / 2)) {
+    const sueltos = todos.filter(x => !enMat.has(x.linea));
+    const pcs = sueltos.filter(x => x.u === '%');
+    const wp = ventana(pcs, N, 100, 1.5);
+    if (wp) {
+      wp.xs.forEach((x, k) => { mats[k].pct = x.v; usados.add(x); });
+      const k0 = wp.i + N + (pcs[wp.i + N] && Math.abs(pcs[wp.i + N].v - 100) < 1.5 ? 1 : 0); // salta el 100 % del total
+      const wh = pcs.slice(k0, k0 + N);
+      if (wh.length === N && wh.every(x => x.v < 60)) wh.forEach((x, k) => { mats[k].hum = x.v; usados.add(x); });
+    }
+    const ents = sueltos.filter(x => !x.u && x.v >= 0);
+    let wn = r.total_kg ? ventana(ents, N, r.total_kg, Math.max(2, r.total_kg * 0.01)) : null;
+    if (!wn) { // sin total: la primera tanda de N números que cuadra con los %
+      for (let i = 0; i + N <= ents.length && !wn; i++) {
+        const xs = ents.slice(i, i + N), s2 = xs.reduce((a, x) => a + x.v, 0);
+        if (s2 > 50 && mats.some(m => m.pct !== null) && mats.every((m, k) => m.pct === null || Math.abs(xs[k].v - s2 * m.pct / 100) <= Math.max(1.5, s2 * 0.01))) wn = { i: i, xs: xs };
+      }
+    }
+    if (wn) {
+      wn.xs.forEach((x, k) => { mats[k].neto = x.v; mats[k].bruto = null; usados.add(x); });
+      if (!r.total_kg) r.total_kg = wn.xs.reduce((a, x) => a + x.v, 0);
+      // Peso bruto: la siguiente tanda de N números, cada uno igual o un poco mayor que el neto.
+      for (let i = wn.i + N; i + N <= ents.length; i++) {
+        const xs = ents.slice(i, i + N);
+        if (xs.every((x, k) => x.v >= mats[k].neto - 0.5 && x.v <= mats[k].neto * 1.25 + 1)) { xs.forEach((x, k) => { mats[k].bruto = x.v; usados.add(x); }); break; }
+      }
+      mats.forEach(m => { if (m.bruto === null) m.bruto = m.neto; });
+    }
+  }
+  r.materias = mats;
+  r.leidos = mats.filter(m => m.pct !== null || m.neto !== null).length;
+  if (!r.total_kg) {
+    const sn = mats.reduce((a, m) => a + (m.neto || 0), 0);
+    if (sn > 0) r.total_kg = Math.round(sn * 10) / 10;
+  }
+  // Defloculantes: nombres en orden de aparición y gramos en el mismo orden.
+  const nomDef = [];
+  lineas.forEach(l => {
+    const m = l.match(/(DEFLOCULANTE\s+[A-Z]*\d[A-Z0-9\-]*|TRIPOLIFOSFATO|SILICATO(?: DE SODIO)?|CARBONATO DE SODIO)/);
+    if (m && !/^PARA\b/.test(l)) { const n = m[1].replace(/\s+/g, ' '); if (nomDef.indexOf(n) < 0) nomDef.push(n); }
+  });
+  const gramos = todos.filter(x => x.u === 'G');
+  const pctDef = todos.filter(x => x.u === '%' && x.v > 0 && x.v < 2 && !usados.has(x));
+  const bonito = n => n.split(' ').map(w => /\d/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+  nomDef.forEach((n, k) => {
+    const g = gramos[k] ? gramos[k].v : null;
+    const p = pctDef[k] ? pctDef[k].v : (g !== null && r.total_kg ? +(g / 1000 / r.total_kg * 100).toFixed(3) : null);
+    r.deflos.push({ nombre: bonito(n), g: g, pct: p });
+  });
+  if (!nomDef.length && gramos.length) r.deflos.push({ nombre: 'Defloculante', g: gramos[0].v, pct: pctDef[0] ? pctDef[0].v : null });
+  // Humedad de la pasta: en la línea «HUMEDAD: 29,0 %», o un % entre 15 y 70 que no sea de la tabla.
+  const hLinea = lineas.findIndex(l => /^HUMEDAD\s*:?\s*\d/.test(l));
+  const hEnLinea = hLinea >= 0 ? todos.find(x => x.linea === hLinea && x.u === '%' && x.v >= 15 && x.v <= 70) : null;
+  const hum = hEnLinea || todos.find(x => x.u === '%' && x.v >= 15 && x.v <= 70 && !usados.has(x));
+  if (hum) { r.humedad_pct = hum.v; usados.add(hum); }
+  if (r.humedad_pct !== null && r.total_kg) {
+    const agua = r.total_kg * r.humedad_pct / (100 - r.humedad_pct);
+    const cerca = todos.find(x => !x.u && !usados.has(x) && Math.abs(x.v - agua) <= Math.max(3, agua * 0.01));
+    r.agua_kg = cerca ? cerca.v : Math.round(agua);
+  }
+  return r;
+}
+
+/* ---------- Formulario de la orden (todo como texto para los campos) ---------- */
+const txtN = (v, d) => v === null || v === undefined || v === '' ? '' : (d === undefined ? String(+(+v).toFixed(3)) : (+v).toFixed(d)).replace('.', ',');
+/** Orden vacía o llena con la fórmula guardada (kilos para el total pedido). */
+function ordenDeFormula(p, total, base) {
+  const o = Object.assign({ codigo: '', tipo: '', numero: '', fecha: hoy(), total: '', hum: '', agua: '', cm: '', tiempo: '', residuo: '', obs: '', mat: [], def: [], lectura: 'manual', avisos: [] }, base || {});
+  if (!p) return o;
+  const t = num(total) || num(p.cantidad_total_kg) || 0;
+  o.codigo = o.codigo || p.codigo; o.tipo = o.tipo || tipoDe(p);
+  o.total = txtN(t, 0);
+  o.mat = materias(p).map(m => {
+    const neto = m.pct === null ? null : t * m.pct / 100;
+    const bruto = neto === null ? null : neto / (1 - (m.humedad || 0) / 100);
+    return { m: m.nombre, p: txtN(m.pct), h: txtN(m.humedad || 0), kg: txtN(bruto === null ? null : Math.round(bruto), 0), de: 'formula' };
+  });
+  const dp = num(p.defloculante_pct);
+  o.def = dp === null ? [] : [{ n: 'Defloculante', g: txtN(Math.round(t * dp / 100 * 1000), 0), p: txtN(dp) }];
+  o.hum = txtN(num(p.humedad_pasta_pct));
+  o.tiempo = txtN(num(p.tiempo_molienda_min));
+  o.residuo = p.residuo_m325 ? String(p.residuo_m325) : '';
+  calcAgua(o);
+  return o;
+}
+/** Agua (kg) y altura en el tanque (cm) según la humedad y el total. */
+function calcAgua(o, soloCm) {
+  const t = num(o.total), h = num(o.hum);
+  if (!soloCm && t && h !== null && h > 0 && h < 100) o.agua = txtN(Math.round(t * h / (100 - h)), 0);
+  const p = formulaPorCodigo(o.codigo);
+  const L = num(p && p.tanque_largo_m) || cfgNum('tanque.largoM', 1.4), A = num(p && p.tanque_ancho_m) || cfgNum('tanque.anchoM', 1.3);
+  const ag = num(o.agua);
+  if (ag !== null && L && A && !o.cmLeido) o.cm = txtN(Math.round(ag / 1000 / (L * A) * 100), 0);
+}
+/** Lo leído en la foto sobre lo que dice la fórmula guardada (si el código existe). */
+function ordenDeLectura(x) {
+  const p = formulaPorCodigo(x.codigo);
+  const o = ordenDeFormula(p, x.total_kg, { lectura: 'foto' });
+  o.codigo = p ? p.codigo : x.codigo;
+  o.tipo = tipoPorCodigo(o.codigo) || (p ? tipoDe(p) : '');
+  if (x.numero) o.numero = x.numero;
+  if (x.fecha_molienda || x.fecha_formula) o.fecha = x.fecha_molienda || x.fecha_formula;
+  o.fechaFormula = x.fecha_formula || '';
+  if (x.total_kg) o.total = txtN(x.total_kg, 0);
+  if (x.humedad_pct !== null) o.hum = txtN(x.humedad_pct);
+  if (x.tiempo_min) o.tiempo = String(x.tiempo_min);
+  if (x.residuo) o.residuo = x.residuo;
+  const leidos = x.materias.filter(m => m.pct !== null || m.neto !== null);
+  if (leidos.length) {
+    // Los materiales leídos mandan; los de la fórmula que no aparecen quedan al final para revisar.
+    const mat = leidos.map(m => {
+      const mejor = materialDeLinea(m.nombre, o.mat.map(z => z.m));
+      const f = o.mat.find(y => claveTxt(y.m) === claveTxt(m.nombre)) || o.mat.find(y => y.m === mejor);
+      const pct = m.pct !== null ? m.pct : (f ? num(f.p) : null);
+      const hum = m.hum !== null ? m.hum : (f ? num(f.h) : 0);
+      const kg = m.bruto !== null ? m.bruto : (m.neto !== null ? m.neto : (f ? num(f.kg) : null));
+      return { m: f ? f.m : m.nombre, p: txtN(pct), h: txtN(hum), kg: txtN(kg, kg !== null && kg % 1 ? 1 : 0), de: 'foto' };
+    });
+    o.mat.forEach(y => { if (!mat.some(z => claveTxt(z.m) === claveTxt(y.m))) mat.push(Object.assign({}, y, { de: 'formula' })); });
+    o.mat = mat;
+  }
+  if (x.deflos.length) o.def = x.deflos.map(d => ({ n: d.nombre, g: txtN(d.g, 0), p: txtN(d.pct) }));
+  if (x.agua_cm !== null) { o.cm = txtN(x.agua_cm, 0); o.cmLeido = true; }
+  calcAgua(o);
+  if (x.agua_kg !== null) o.agua = txtN(x.agua_kg, 0);
+  o.avisos = [];
+  if (!x.codigo) o.avisos.push('No se leyó el código de la pasta: escríbalo.');
+  else if (!p) o.avisos.push('El código ' + o.codigo + ' no está en las fórmulas guardadas: revise cada material.');
+  if (!leidos.length) o.avisos.push(p ? 'No se pudieron leer los kilos: se llenaron con la fórmula ' + p.codigo + '. Compárelos con la orden.' : 'No se pudieron leer los materiales: escríbalos.');
+  else if (leidos.length < (p ? materias(p).length : leidos.length)) o.avisos.push('Se leyeron ' + leidos.length + ' de ' + (p ? materias(p).length : leidos.length) + ' materiales; el resto viene de la fórmula.');
+  return o;
+}
+/** La orden del formulario, con números (lo que se guarda en la molienda). */
+function ordenFinal(o) {
+  const mat = o.mat.filter(x => String(x.m || '').trim()).map(x => ({ nombre: String(x.m).trim(), pct: num(x.p), humedad: num(x.h) || 0, kg: num(x.kg) }));
+  const def = o.def.filter(x => String(x.n || '').trim() || num(x.g) !== null).map(x => ({ nombre: String(x.n || 'Defloculante').trim(), g: num(x.g), pct: num(x.p) }));
+  return { codigo: String(o.codigo || '').trim().toUpperCase(), tipo: o.tipo, numero: String(o.numero || '').trim(), fecha: o.fecha || '',
+    fecha_formula: o.fechaFormula || '', total_kg: num(o.total), humedad_pct: num(o.hum), agua_kg: num(o.agua), agua_cm: num(o.cm),
+    tiempo_min: num(o.tiempo), residuo: String(o.residuo || '').trim(), materias: mat, deflos: def, lectura: o.lectura || 'manual',
+    observaciones: String(o.obs || '').trim() };
+}
+/** Diferencias entre la orden y la fórmula guardada (para que el operario las vea). */
+function diferenciasFormula(o) {
+  const p = formulaPorCodigo(o.codigo);
+  if (!p) return null;
+  const xs = [];
+  const fm = materias(p);
+  o.mat.forEach(x => {
+    if (!String(x.m || '').trim()) return;
+    const f = fm.find(y => claveTxt(y.nombre) === claveTxt(x.m));
+    if (!f) { xs.push(x.m + ' no está en la fórmula'); return; }
+    if (num(x.p) !== null && f.pct !== null && Math.abs(num(x.p) - f.pct) >= 0.05) xs.push(x.m + ': ' + txtN(num(x.p)) + ' % (fórmula ' + txtN(f.pct) + ' %)');
+  });
+  fm.forEach(f => { if (!o.mat.some(x => claveTxt(x.m) === claveTxt(f.nombre))) xs.push('Falta ' + f.nombre + ' (' + txtN(f.pct) + ' %)'); });
+  const h = num(o.hum), hf = num(p.humedad_pasta_pct);
+  if (h !== null && hf !== null && Math.abs(h - hf) >= 0.05) xs.push('Humedad ' + txtN(h) + ' % (fórmula ' + txtN(hf) + ' %)');
+  return { p: p, xs: xs };
+}
 
 /* ---------------- Guardado en el celular ----------------
    IndexedDB «artesa-molino»: kv (equipo, usuario, sesión, datos de la hoja…),
@@ -466,7 +816,7 @@ function llamar(carga) {
   if (!SERVICIO_LISTO) return Promise.reject(new Error('Falta el enlace del servicio en config.js (el enlace de Apps Script que termina en /exec).'));
   if (navigator.onLine === false) return Promise.reject(sinRed());
   const ctl = window.AbortController ? new AbortController() : null;
-  const reloj = setTimeout(() => { if (ctl) ctl.abort(); }, 40000);
+  const reloj = setTimeout(() => { if (ctl) ctl.abort(); }, carga.accion === 'leerOrden' ? 90000 : 40000);
   return fetch(URL_SERVICIO, {
     method: 'POST', redirect: 'follow', cache: 'no-store', signal: ctl ? ctl.signal : undefined,
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(carga)
@@ -558,7 +908,7 @@ async function conBoton(id, texto, fn) {
 
 /* ---------------- Datos: hoja + celular ---------------- */
 const clonar = o => JSON.parse(JSON.stringify(o));
-const TABLA_DE = { Densidad: 'densidad', Viscosidad: 'viscosidad', Residuo: 'residuo', Molienda: 'molienda', Pruebas: 'pruebas' };
+const TABLA_DE = { Densidad: 'densidad', Viscosidad: 'viscosidad', Residuo: 'residuo', Molienda: 'molienda', Pruebas: 'pruebas', Ajustes: 'ajustes' };
 /** Pone un registro del celular sobre los datos (para verlo aunque no haya llegado a la hoja). */
 function aplicarRegistro(d, it, pendiente) {
   if (!d) return;
@@ -573,6 +923,11 @@ function aplicarRegistro(d, it, pendiente) {
     if (!d[t]) return;
     const i = d[t].findIndex(x => x.id === it.id);
     if (i >= 0) d[t][i] = Object.assign({}, d[t][i], it.cambios, { editado: 'SI', motivo_edicion: it.motivo }, marca);
+  } else if (it.accion === 'actualizar') {
+    // Cambio de estado de una molienda (descarga, tiempo adicional, cancelada).
+    if (!d[t]) return;
+    const i = d[t].findIndex(x => x.id === it.id);
+    if (i >= 0) d[t][i] = Object.assign({}, d[t][i], it.cambios, marca);
   }
 }
 /** d = lo de la hoja + lo enviado que aún no se volvió a descargar + lo pendiente. */
@@ -679,7 +1034,7 @@ const Envios = {
   }
 };
 /** Vuelve a pintar solo donde no hay un formulario a medio llenar. */
-const VISTAS_SEGURAS = { inicio: 1, registro: 1, revision: 1, consulta: 1, parametros: 1, envios: 1, tipo: 1, datos: 1, limites: 1, historial: 1, dosif: 1, moliendas: 1 };
+const VISTAS_SEGURAS = { inicio: 1, registro: 1, revision: 1, consulta: 1, parametros: 1, envios: 1, tipo: 1, datos: 1, limites: 1, historial: 1, dosif: 1, moliendas: 1, hoy: 1, detalleMol: 1 };
 function refrescarSiSeguro() {
   if (S.u && S.d && VISTAS_SEGURAS[S.vista]) render();
   else pintarBanda();
@@ -772,17 +1127,22 @@ async function actualizarTodo() {
 }
 
 /* ---------------- Navegación ---------------- */
-const RAIZ = { inicio: 1, consulta: 1, registro: 1, revision: 1, parametros: 1 };
+const RAIZ = { inicio: 1, consulta: 1, registro: 1, revision: 1, parametros: 1, hoy: 1 };
+// Lo que solo ve un administrador (resultados, lecturas de registros y edición).
+const SOLO_ADMIN = { consulta: 1, historial: 1, dosif: 1, revision: 1, datos: 1, tipo: 1, moliendas: 1, detalleMol: 1,
+  editPasta: 1, editLimites: 1, config: 1, usuarios: 1, tabla: 1, estado: 1 };
 const PESTANA = {
   inicio: 'inicio', dosif: 'inicio',
   consulta: 'consulta', limites: 'consulta', historial: 'consulta',
-  registro: 'registro', molienda: 'registro', control: 'registro', pruebas: 'registro',
-  revision: 'revision', datos: 'revision', tipo: 'revision', moliendas: 'revision',
+  registro: 'registro', molienda: 'registro', control: 'registro', pruebas: 'registro', ajuste: 'registro', descarga: 'registro',
+  hoy: 'hoy', corrMol: 'hoy',
+  revision: 'revision', datos: 'revision', tipo: 'revision', moliendas: 'revision', detalleMol: 'revision',
   parametros: 'parametros', editPasta: 'parametros', editLimites: 'parametros', config: 'parametros', usuarios: 'parametros',
   clave: 'parametros', estado: 'parametros', envios: 'parametros', tabla: 'parametros'
 };
 function ir(v, p) {
   if (S.ocupado) return;
+  if (SOLO_ADMIN[v] && !admin()) v = 'inicio';
   if (RAIZ[v]) S.pila = []; else S.pila.push({ v: S.vista, p: S.p });
   S.vista = v; S.p = p || {};
   preparar();
@@ -824,13 +1184,29 @@ function preparar() {
       });
     }
   } else if (v === 'molienda') {
-    if (S.mol) S.f = S.mol;
-    else {
-      const act = pastasActivas();
-      const m = ultimaMolienda();
-      const pasta = (p.codigo && pastaDe(p.codigo)) ? p.codigo : (m && pastaDe(pastaMol(m)) ? pastaMol(m) : ((act[0] || {}).codigo || ''));
-      S.f = { pasta: pasta, lote: '', factor: '1', obs: '', marcados: {} };
+    S.f = { tipo: p.tipo || 'densidad', inicio: new Date().toISOString() };
+    if (!S.mol && p.codigo && pastaDe(p.codigo)) ordenManual(p.codigo);
+  } else if (v === 'ajuste') {
+    S.f = { agua: '', def: [], mat: [], extra: '', obs: '', motivo: '' };
+    if (p.corregir) {
+      const r = filas('ajustes').find(x => x.id === p.corregir);
+      if (r) {
+        let cs = []; try { cs = JSON.parse(r.cambios_json || '[]'); } catch (e) { cs = []; }
+        const o = ordenDeMol(r.molienda_id);
+        const defs = (o && o.deflos && o.deflos.length) ? o.deflos : [{ nombre: 'Defloculante' }];
+        S.f.corregir = r;
+        S.f.agua = aTexto(cs.filter(c => c.que === 'Agua').reduce((a, c) => a + (num(c.cantidad) || 0), 0) || '');
+        S.f.def = defs.map(d => aTexto(cs.filter(c => c.unidad === 'g' && igual(c.que, d.nombre)).reduce((a, c) => a + (num(c.cantidad) || 0), 0) || ''));
+        S.f.mat = cs.filter(c => c.unidad === 'kg' && c.que !== 'Agua').map(c => ({ n: c.que, kg: aTexto(c.cantidad) }));
+        S.f.extra = aTexto(r.tiempo_extra_min); S.f.obs = r.observaciones || '';
+      }
     }
+  } else if (v === 'descarga') {
+    S.f = { motivo: '', obs: '' };
+  } else if (v === 'corrMol') {
+    const r = filas('molienda').find(x => x.id === p.id) || {};
+    const seg = num(r.tiempo_total_seg) !== null ? num(r.tiempo_total_seg) : num(r.tiempo_real_seg);
+    S.f = { numero: String(r.orden_numero || loteReg(r) || ''), min: seg === null ? '' : aTexto(+(seg / 60).toFixed(1)), obs: r.observaciones || '', motivo: '' };
   } else if (v === 'pruebas') {
     const t = p.tipo || 'colado';
     S.f = Object.assign({ tipo: t, prueba: '', resultado: '', obs: '' }, contextoControl({ tipoPasta: t }));
@@ -879,8 +1255,10 @@ function cascaron(r) {
   const top = r.home
     ? '<header class="top"><img class="grande" src="' + LOGO_OSCURO + '" alt="ARTESA"><span class="sep"></span><span class="marca">Control de pruebas de molino</span></header>'
     : '<header class="top"><button class="back" onclick="atras()" aria-label="Regresar">' + ic('atras', '#fff', 22, 2) + '</button><span class="titulo">' + r.t + '</span><img src="' + LOGO_OSCURO + '" alt="ARTESA"></header>';
-  const tabs = [['inicio', 'Inicio', 'inicio'], ['consulta', 'Consulta', 'buscar'], ['registro', 'Registro', 'registro'], ['revision', 'Revisión', 'revision'], ['parametros', 'Parámetros', 'parametros']];
-  const nav = '<nav class="tabs" aria-label="Secciones"><div class="in2">' + tabs.map(t =>
+  const tabs = admin()
+    ? [['inicio', 'Inicio', 'inicio'], ['consulta', 'Consulta', 'buscar'], ['registro', 'Registro', 'registro'], ['revision', 'Revisión', 'revision'], ['parametros', 'Parámetros', 'parametros']]
+    : [['inicio', 'Inicio', 'inicio'], ['registro', 'Registro', 'registro'], ['hoy', 'Hoy', 'lista'], ['parametros', 'Parámetros', 'parametros']];
+  const nav = '<nav class="tabs" aria-label="Secciones"><div class="in2" style="grid-template-columns:repeat(' + tabs.length + ',minmax(0,1fr))">' + tabs.map(t =>
     '<button class="' + (r.tab === t[0] ? 'on' : '') + '" onclick="ir(\'' + t[0] + '\')"' + (r.tab === t[0] ? ' aria-current="page"' : '') + '><span class="bar"></span>' + ic(t[2]) + '<span class="t">' + t[1] + '</span></button>').join('') + '</div></nav>';
   return '<div class="shell">' + top + '<main>' + r.h + '</main></div>' + nav;
 }
@@ -888,6 +1266,7 @@ function render() {
   const app = document.getElementById('app');
   if (S.vista === 'ingreso' || !S.u || (!S.sesion && !S.equipo)) { app.innerHTML = vIngreso(); return; }
   if (!S.d) { app.innerHTML = cascaron({ t: 'Cargando', tab: PESTANA[S.vista] || 'inicio', h: '<div class="cargando"><span class="giro"></span>Cargando datos de la hoja…</div>' }); return; }
+  if (SOLO_ADMIN[S.vista] && !admin()) { S.vista = 'inicio'; S.p = {}; }
   const fn = VISTAS[S.vista] || VISTAS.inicio;
   const r = fn();
   r.tab = r.tab || PESTANA[S.vista] || 'inicio';
@@ -958,41 +1337,48 @@ function entrar(ev) {
 /* ---------------- Inicio ---------------- */
 function vInicio() {
   const nombre = String(S.u.nombre || S.u.usuario).split(' ')[0];
-  let h = '<div><h1 style="font-size:26px">Hola, ' + esc(nombre) + '</h1><p class="small muted" style="margin-top:4px">' + (admin() ? 'Administrador' : 'Analista') + ' · Laboratorio de control de calidad</p></div>';
+  let h = '<div><h1 style="font-size:26px">Hola, ' + esc(nombre) + '</h1><p class="small muted" style="margin-top:4px">' + (admin() ? 'Administrador' : 'Operador') + ' · Laboratorio de control de calidad</p></div>';
   h += '<div id="banda" class="bandas">' + bandaHtml() + '</div>';
   h += tarjetaMolienda();
-  h += tarjetaControles();
-  h += '<section><h2 style="margin-bottom:8px">Últimos ensayos registrados</h2><div class="tiles">' + Object.keys(CONTROLES).map(k => {
-    const K = CONTROLES[k]; const r = recientes(filas(k))[0];
-    if (!r) return '<div class="tile"><div class="l">' + K.nombre + '</div><div class="v">—<span class="u"> ' + K.unidad + '</span></div><div class="s">Sin datos</div><span class="chip b up" style="margin-top:6px">SIN REGISTROS</span></div>';
-    return '<div class="tile"><div class="l">' + K.nombre + '</div><div class="v">' + fmt(r[K.campo], K.dec()) + '<span class="u"> ' + K.unidad + '</span></div><div class="s">' + fFechaHora(fechaReg(r)) + '<br>' + esc(pastaReg(r) || '—') + (r.analista ? ' · ' + esc(String(r.analista).split(' ')[0]) : '') + (r._pendiente ? '<br><b style="color:var(--amber-ink)">por enviar</b>' : '') + '</div><div style="margin-top:6px">' + chipEstado(estadoReg(r)) + '</div></div>';
-  }).join('') + '</div></section>';
+  if (admin()) {
+    h += tarjetaControles();
+    h += '<section><h2 style="margin-bottom:8px">Últimos ensayos registrados</h2><div class="tiles">' + Object.keys(CONTROLES).map(k => {
+      const K = CONTROLES[k]; const r = recientes(filas(k))[0];
+      if (!r) return '<div class="tile"><div class="l">' + K.nombre + '</div><div class="v">—<span class="u"> ' + K.unidad + '</span></div><div class="s">Sin datos</div><span class="chip b up" style="margin-top:6px">SIN REGISTROS</span></div>';
+      return '<div class="tile"><div class="l">' + K.nombre + '</div><div class="v">' + fmt(r[K.campo], K.dec()) + '<span class="u"> ' + K.unidad + '</span></div><div class="s">' + fFechaHora(fechaReg(r)) + '<br>' + esc(pastaReg(r) || '—') + (r.analista ? ' · ' + esc(String(r.analista).split(' ')[0]) : '') + (r._pendiente ? '<br><b style="color:var(--amber-ink)">por enviar</b>' : '') + '</div><div style="margin-top:6px">' + chipEstado(estadoReg(r)) + '</div></div>';
+    }).join('') + '</div></section>';
+  } else {
+    const d0 = hoy(), mio = r => igual(r.usuario, S.u.usuario) && dia(fechaReg(r)) === d0;
+    const n = filas('molienda').filter(r => igual(r.usuario, S.u.usuario) && dia(r.fecha_hora_inicio || r.fecha_hora_fin) === d0).length;
+    const c = Object.keys(CONTROLES).reduce((a, k) => a + filas(k).filter(mio).length, 0);
+    h += '<button class="link" onclick="ir(\'hoy\')"><span class="ico b">' + ic('lista', '#5e5048') + '</span><span class="grow"><span class="lt">Mis registros de hoy</span><span class="ls">' + (n || c ? n + (n === 1 ? ' molienda' : ' moliendas') + ' · ' + c + (c === 1 ? ' prueba' : ' pruebas') + ' · corregir un dato' : 'Todavía sin registros hoy') + '</span></span>' + flecha() + '</button>';
+  }
   h += '<button class="btn sutil" onclick="actualizarTodo()">' + ic('reloj', 'currentColor', 18) + 'Actualizar datos</button>';
   if (S.descargado) h += '<p class="xs muted center" style="margin-top:-6px">Datos de la hoja descargados el ' + fFechaHora(S.descargado) + '</p>';
   return { home: true, h: h };
 }
 function tarjetaMolienda() {
-  if (S.mol) {
-    const p = pastaDe(S.mol.pasta) || {};
-    const d = p.codigo ? dosificar(p, factorDe(S.mol) || 1) : null;
-    return '<section class="card"><div class="fila sb"><h2>Molienda en curso</h2><span class="chip t up">EN CURSO</span></div>' +
-      '<p style="font-size:19px;font-weight:600">' + esc(S.mol.pasta) + (p.nombre ? ' · ' + esc(p.nombre) : '') + '</p>' +
-      dl3([['Lote', esc(S.mol.lote || '—')], ['Cantidad', d ? fmt(d.total, 0) + ' kg' : '—'], [restanteMol() > 0 ? 'Falta' : 'Pasado', '<span id="iniReloj">' + textoRestante() + '</span>']]) +
-      '<button class="btn" onclick="ir(\'molienda\')">Ver la molienda</button></section>';
+  const m = S.mol;
+  if (m) {
+    const t = tramoAct(), corre = m.etapa === 'molienda' && t && t.inicio;
+    return '<section class="card"><div class="fila sb"><h2>Molienda en curso</h2><span class="chip t up">' + (m.etapa === 'pruebas' ? 'RONDA ' + m.ronda : 'EN CURSO') + '</span></div>' +
+      '<p style="font-size:19px;font-weight:600">' + esc(m.pasta || 'Pasta por confirmar') + (m.tipo ? ' ' + chipTipo(m.tipo) : '') + '</p>' +
+      '<p class="small muted">' + esc(etapaTxt(m)) + (corre ? ' · ' + (t.pausa ? 'pausa' : 'falta') + ' <b id="iniReloj" style="color:var(--ink)">' + textoRestante() + '</b>' : '') + '</p>' +
+      '<button class="btn" onclick="ir(\'molienda\')">Continuar la molienda</button></section>';
   }
-  const m = ultimaMolienda();
-  if (!m) {
-    return '<section class="card"><div class="fila sb"><h2>Molienda</h2><span class="chip b up">SIN MOLIENDAS</span></div><p class="small muted">Todavía no hay moliendas registradas. Al registrar una, aquí se ve la pasta, el lote y sus controles.</p>' +
-      '<button class="btn" onclick="ir(\'molienda\')">Registrar molienda</button></section>';
-  }
-  const pc = pastaMol(m), p = pastaDe(pc) || {};
-  const kg = num(m.cantidad_kg) !== null ? num(m.cantidad_kg) : (num(p.cantidad_total_kg) !== null ? num(p.cantidad_total_kg) * (num(m.factor_carga) || 1) : null);
-  const tReal = num(m.tiempo_real_seg), tProg = num(m.tiempo_programado_min);
-  const esHoy = dia(m.fecha_hora_inicio) === hoy();
-  return '<section class="card"><div class="fila sb"><h2>Última molienda</h2><span class="chip b up">' + (esHoy ? 'HOY ' + fHora(m.fecha_hora_inicio) : fFecha(m.fecha_hora_inicio)) + '</span></div>' +
-    '<p style="font-size:19px;font-weight:600">' + esc(pc || '—') + (p.nombre ? ' · ' + esc(p.nombre) : '') + (m._pendiente ? ' ' + chipPend(m) : '') + '</p>' +
-    dl3([['Lote', esc(loteReg(m) || '—')], ['Cantidad', kg === null ? '—' : fmt(kg, 0) + ' kg'], ['Molienda', tReal !== null ? mmssLargo(tReal) + ' min' : (tProg !== null ? fmt(tProg, 0) + ' min' : '—')]]) +
-    '<div class="g2">' + (p.codigo ? '<button class="btn out" onclick="ir(\'dosif\',{codigo:' + js(p.codigo) + '})">Ver dosificación</button>' : '<span></span>') + '<button class="btn" onclick="ir(\'molienda\')">Nueva molienda</button></div></section>';
+  const nueva = '<button class="btn" onclick="ir(\'molienda\')">' + ic('camara', '#fff', 19) + 'Nueva molienda</button>';
+  const um = admin() ? ultimaMolienda() : null;
+  if (!um) return '<section class="card"><h2>Molienda</h2><p class="small muted">Empiece con la foto de la orden de producción. Después vienen el temporizador y las pruebas.</p>' + nueva + '</section>';
+  const pc = pastaMol(um), p = pastaDe(pc) || {};
+  const kg = num(um.cantidad_kg) !== null ? num(um.cantidad_kg) : (num(p.cantidad_total_kg) !== null ? num(p.cantidad_total_kg) * (num(um.factor_carga) || 1) : null);
+  const tReal = num(um.tiempo_total_seg) !== null ? num(um.tiempo_total_seg) : num(um.tiempo_real_seg), tProg = num(um.tiempo_programado_min);
+  const est = String(um.estado || '').toLowerCase();
+  const esHoy = dia(um.fecha_hora_inicio) === hoy();
+  return '<section class="card"><div class="fila sb"><h2>Última molienda</h2><span class="chip b up">' + (esHoy ? 'HOY ' + fHora(um.fecha_hora_inicio) : fFecha(um.fecha_hora_inicio)) + '</span></div>' +
+    '<p style="font-size:19px;font-weight:600">' + esc(pc || '—') + (p.nombre ? ' · ' + esc(p.nombre) : '') + (um._pendiente ? ' ' + chipPend(um) : '') + '</p>' +
+    dl3([['Molienda N.º', esc(um.orden_numero || loteReg(um) || '—')], ['Cantidad', kg === null ? '—' : fmt(kg, 0) + ' kg'], ['Molida', tReal !== null ? mmssLargo(tReal) + ' min' : (tProg !== null ? fmt(tProg, 0) + ' min' : '—')]]) +
+    (est ? '<p class="small muted">' + (est === 'descargada' ? 'Descargada · ' + esc(um.rondas || 1) + ' rondas · ' + esc(um.ajustes || 0) + ' ajustes' : est === 'cancelada' ? 'Cancelada' : 'En pruebas') + '</p>' : '') +
+    '<div class="g2"><button class="btn out" onclick="ir(\'detalleMol\',{id:' + js(um.id) + '})">Ver detalle</button>' + nueva + '</div></section>';
 }
 function tarjetaControles() {
   const m = ultimaMolienda();
@@ -1114,144 +1500,14 @@ function vHistorial() {
 
 /* ---------------- Registro ---------------- */
 function vRegistro() {
-  let h = '<p class="muted" style="font-size:13px;margin:0 2px">Aquí se toman los datos. Para revisar lo ya registrado, la pestaña Revisión.</p>';
+  let h = '<p class="muted" style="font-size:13px;margin:0 2px">' + (admin() ? 'Aquí se toman los datos. Para revisar lo ya registrado, la pestaña Revisión.' : 'Aquí se toman los datos. Para corregir algo de hoy, la pestaña Hoy.') + '</p>';
   h += '<div id="banda" class="bandas">' + bandaHtml() + '</div>';
-  h += '<button class="link" style="padding:16px" onclick="ir(\'molienda\')"><span class="ico g" style="width:46px;height:46px">' + ic('molino', '#506746', 24) + '</span><span class="grow"><span class="lt" style="font-size:17px">Molienda</span><span class="ls">Cronómetro, insumos confirmados y lote</span></span>' + (S.mol ? '<span class="chip t up">EN CURSO</span>' : flecha()) + '</button>';
-  h += '<button class="link" style="padding:16px" onclick="ir(\'control\')"><span class="ico g" style="width:46px;height:46px">' + ic('registro', '#506746', 24) + '</span><span class="grow"><span class="lt" style="font-size:17px">Controles del laboratorio</span><span class="ls">Densidad, viscosidad y residuo · con límites</span></span>' + flecha() + '</button>';
+  h += '<button class="link" style="padding:16px" onclick="ir(\'molienda\')"><span class="ico g" style="width:46px;height:46px">' + ic('molino', '#506746', 24) + '</span><span class="grow"><span class="lt" style="font-size:17px">Molienda</span><span class="ls">' + (S.mol ? esc((S.mol.pasta ? S.mol.pasta + ' · ' : '') + etapaTxt(S.mol)) : 'Orden de producción, temporizador, pruebas y descarga') + '</span></span>' + (S.mol ? '<span class="chip t up">EN CURSO</span>' : flecha()) + '</button>';
+  h += '<button class="link" style="padding:16px" onclick="ir(\'control\')"><span class="ico g" style="width:46px;height:46px">' + ic('registro', '#506746', 24) + '</span><span class="grow"><span class="lt" style="font-size:17px">Control suelto</span><span class="ls">Densidad, viscosidad o residuo fuera de una molienda · pasta reutilizada</span></span>' + flecha() + '</button>';
   h += '<button class="link" style="padding:16px" onclick="ir(\'pruebas\')"><span class="ico b" style="width:46px;height:46px">' + ic('matraz', '#5e5048', 24) + '</span><span class="grow"><span class="lt" style="font-size:17px">Pruebas</span><span class="ls">Colado y torneado · sin límites</span></span>' + flecha() + '</button>';
-  h += '<aside class="nota">' + ic('info', '#5e5048', 20) + '<span>Cuando termina un cronómetro suena la alarma. Si no la para en ' + fmt(cfgNum('alarma.esperaAvisoSeg', 15), 0) + ' segundos, el aviso llega también como notificación del celular. Si no hay internet, cada registro queda en este celular con su hora y se envía solo a la hoja cuando vuelva la conexión.</span></aside>';
+  h += '<aside class="nota">' + ic('info', '#5e5048', 20) + '<span>Cuando termina un temporizador suena la alarma. Si no la para en ' + fmt(cfgNum('alarma.esperaAvisoSeg', 15), 0) + ' segundos, el aviso llega también como notificación del celular. Si no hay internet, cada registro queda en este celular con su hora y se envía solo a la hoja cuando vuelva la conexión.</span></aside>';
   return { t: 'Registro de controles<br>de laboratorio', h: h };
 }
-
-/* ---------------- Molienda ---------------- */
-function restanteMol() { if (!S.mol) return 0; const t0 = fechaDe(S.mol.inicio); return Math.ceil(((t0 ? t0.getTime() : Date.now()) + S.mol.seg * 1000 - Date.now()) / 1000); }
-function textoRestante() { const r = restanteMol(); return (r < 0 ? '+' : '') + mmssLargo(r); }
-let tGuardarMol = null;
-function guardarMolLocal() {
-  if (!S.mol) return;
-  clearTimeout(tGuardarMol);
-  tGuardarMol = setTimeout(() => { Local.set('molienda', S.mol).catch(() => {}); }, 400);
-}
-function insumoHtml(key, nombre, pct, kg) {
-  const ok = !!(S.f.marcados && S.f.marcados[key]);
-  return '<label class="insumo' + (ok ? ' ok' : '') + '" id="ins-' + key + '"><input type="checkbox"' + (ok ? ' checked' : '') + ' onchange="marcarInsumo(\'' + key + '\',this.checked)"><span class="nm">' + esc(nombre) + '</span><span class="p">' + pct + '</span><span class="k">' + kg + '</span></label>';
-}
-function insumosDe(p, d) {
-  const xs = d.materias.map((m, i) => ({ key: 'm' + i, nombre: m.nombre, pct: m.pct, kg: m.kg }));
-  if (d.defKg !== null) xs.push({ key: 'def', nombre: 'DEFLOCULANTE', pct: d.defPct, kg: d.defKg });
-  return xs;
-}
-function marcarInsumo(key, si) {
-  S.f.marcados = S.f.marcados || {};
-  if (si) S.f.marcados[key] = true; else delete S.f.marcados[key];
-  const el = document.getElementById('ins-' + key); if (el) el.className = 'insumo' + (si ? ' ok' : '');
-  const p = pastaDe(S.f.pasta);
-  if (p) { const xs = insumosDe(p, dosificar(p, factorDe(S.f) || 1)); const c = xs.filter(x => S.f.marcados[x.key]).length; const ec = document.getElementById('molConteo'); if (ec) ec.textContent = c + ' de ' + xs.length; }
-  guardarMolLocal();
-}
-function vMolienda() {
-  const f = S.f, enCurso = !!S.mol;
-  const act = pastasActivas();
-  if (!act.length && !enCurso) return { t: 'Molienda', h: '<div class="card"><p class="b">No hay pastas cargadas</p><p class="small muted">Sin fórmula no hay insumos ni tiempo de molienda.</p>' + (admin() ? '<button class="btn" onclick="ir(\'editPasta\')">Crearla en Parámetros</button>' : '<p class="small muted">Pídale al administrador que la cree en Parámetros.</p>') + '</div>' };
-  const p = pastaDe(f.pasta);
-  let h = '<div><label class="lb" for="mPasta">Pasta a moler</label><select class="in" id="mPasta" style="font-weight:600"' + (enCurso ? ' disabled' : '') + ' onchange="S.f.pasta=this.value;S.f.marcados={};render()">' +
-    (p && !act.some(x => igual(x.codigo, p.codigo)) ? '<option value="' + esc(p.codigo) + '" selected>' + esc(p.codigo) + ' · ' + esc(p.nombre) + '</option>' : '') +
-    act.map(x => '<option value="' + esc(x.codigo) + '"' + (igual(f.pasta, x.codigo) ? ' selected' : '') + '>' + esc(x.codigo) + ' · ' + esc(x.nombre) + '</option>').join('') + '</select>' +
-    '<p class="ayuda">' + (enCurso ? 'Molienda en curso: la pasta no se puede cambiar.' : 'El tiempo, los insumos y el tanque salen de la fórmula guardada.') + '</p></div>';
-  if (!p) return { t: 'Molienda', h: h + '<div class="alerta">' + ic('alerta', '#8a6a1f', 18) + '<span>Esta pasta ya no está en las fórmulas. Elija otra.</span></div>' };
-  const fac = factorDe(f) || 1;
-  const d = dosificar(p, fac);
-  const L = num(p.tanque_largo_m), A = num(p.tanque_ancho_m);
-  h += '<section class="card pad14" style="gap:10px"><div class="fila sb">' + chipTipo(tipoDe(p)) + '<span class="xs muted">Versión ' + esc(p.version || 1) + (p.actualizado ? ' · actualizada ' + fFecha(p.actualizado) : '') + '</span></div>' +
-    dl3([['Total', fmt(d.total, 0) + ' kg'], ['Humedad', fmt(d.hum, 1) + ' %'], ['Molienda', fmt(minutosDe(p), 0) + ' min']]) +
-    '<p class="small muted">Defloculante ' + (d.defPct === null ? '—' : fmt(d.defPct, 2) + ' %') + (p.tanque_nombre ? ' · ' + esc(p.tanque_nombre) + (L && A ? ' ' + fmt(L, 1) + ' × ' + fmt(A, 1) + ' m' : '') : '') + '</p>' +
-    (p.residuo_m325 ? '<p class="small muted" style="margin-top:-6px">Residuo esperado ' + esc(p.residuo_m325) + '</p>' : '') + '</section>';
-  // Reloj
-  if (enCurso) {
-    const fin = new Date((fechaDe(S.mol.inicio) || new Date()).getTime() + S.mol.seg * 1000);
-    h += '<section class="reloj"><span class="e" id="molEt">' + (restanteMol() > 0 ? 'Molienda en curso · falta' : 'Tiempo cumplido · guarde la molienda') + '</span><span class="n" id="molReloj">' + textoRestante() + '</span>' +
-      '<span class="small muted">Empezó a las ' + fHora(S.mol.inicio) + ' · termina a las ' + fHora(fin) + '</span>' +
-      '<div class="g2"><button class="btn sutil" onclick="cancelarMolienda()">Cancelar</button><button class="btn" id="bMol" onclick="guardarMolienda()">Terminar y guardar</button></div></section>';
-  } else {
-    h += '<section class="reloj"><span class="e">Tiempo programado por la fórmula</span><span class="n">' + mmssLargo(minutosDe(p) * 60) + '</span>' +
-      '<button class="btn" onclick="iniciarMolienda()">' + ic('reloj', '#fff', 18) + 'Iniciar molienda</button></section>';
-  }
-  // Insumos
-  const xs = insumosDe(p, d), c = xs.filter(x => f.marcados && f.marcados[x.key]).length;
-  h += '<section class="card" style="gap:0"><div class="fila sb"><h2>Insumos confirmados</h2><span class="chip b up" id="molConteo">' + c + ' de ' + xs.length + '</span></div>' +
-    '<p class="small muted" style="margin:5px 0 8px">Marque cada materia prima al cargarla al molino.' + (fac !== 1 ? ' Kilos para un factor de carga de ' + fmt(fac, 2) + '.' : '') + '</p>' +
-    (xs.length ? xs.map(x => insumoHtml(x.key, x.nombre, x.pct === null ? '—' : fmt(x.pct, x.pct % 1 ? 2 : 0) + ' %', x.kg === null ? '—' : fmt(x.kg, 1) + ' kg')).join('') : '<p class="vacio">Esta pasta no tiene materias primas cargadas.</p>') +
-    '<p class="small muted" style="padding-top:10px;border-top:1px solid var(--line)">Agua según la humedad de pasta: <b style="color:var(--ink)">' + (d.agua === null ? '—' : fmt(d.agua, 0) + ' kg') + '</b>' + (d.cm !== null ? ' · ' + fmt(d.cm, 0) + ' cm en el tanque' : '') + '.</p></section>';
-  h += '<div class="g2"><div><label class="lb" for="mLote">Lote o identificación</label><input class="in" id="mLote" placeholder="Ej.: L-2026-014" value="' + esc(f.lote || '') + '" oninput="S.f.lote=this.value;guardarMolLocal()"></div>' +
-    '<div><label class="lb" for="mFac">Factor de carga</label><input class="in" id="mFac" inputmode="decimal" value="' + esc(f.factor || '1') + '" oninput="S.f.factor=this.value;guardarMolLocal()" onchange="render()"></div></div>' +
-    '<p class="ayuda" style="margin-top:-8px">1 = formulación completa. 0,5 = media carga: los kilos de arriba se recalculan.</p>';
-  h += '<div><label class="lb" for="mObs">Observaciones</label><textarea class="in" id="mObs" rows="3" placeholder="Lo que pase durante la molienda" oninput="S.f.obs=this.value;guardarMolLocal()">' + esc(f.obs || '') + '</textarea></div>';
-  if (!enCurso) h += '<button class="btn out" id="bMol" onclick="guardarMolienda()">Guardar sin cronómetro</button>';
-  h += '<p class="small muted" style="line-height:18px">Si cambia la fórmula en Parámetros, esta pantalla toma la versión nueva y queda guardado con cuál se molió. La molienda en curso sigue contando aunque cierre la app.</p>';
-  return { t: 'Molienda', h: h };
-}
-async function iniciarMolienda() {
-  const p = pastaDe(S.f.pasta);
-  if (!p) { aviso('Elija la pasta.', 'error'); return; }
-  if (factorDe(S.f) === null) { aviso('El factor de carga debe ser un número mayor que 0.', 'error'); return; }
-  Alarma.prep(); pedirPermisoAvisos();
-  S.mol = Object.assign(S.f, { id: nuevoId('mol'), inicio: new Date().toISOString(), seg: Math.round(minutosDe(p) * 60), version: num(p.version) || 1, sono: false });
-  S.f = S.mol;
-  try { await Local.set('molienda', S.mol); } catch (e) { /* sigue en memoria */ }
-  aviso('Molienda iniciada: ' + p.codigo + ' · ' + mmssLargo(S.mol.seg) + ' min.');
-  render();
-}
-async function cancelarMolienda() {
-  if (!S.f._cancelar) { S.f._cancelar = true; aviso('Toque «Cancelar» otra vez para descartar la molienda en curso. No se guarda nada.', 'error'); setTimeout(() => { if (S.f) S.f._cancelar = false; }, 6000); return; }
-  S.mol = null;
-  await Local.del('molienda');
-  Alarma.parar();
-  aviso('Molienda descartada.');
-  preparar(); render();
-}
-function guardarMolienda() {
-  const f = S.f, p = pastaDe(f.pasta);
-  if (!p) { aviso('Elija la pasta.', 'error'); return; }
-  const fac = factorDe(f);
-  if (fac === null) { aviso('El factor de carga debe ser un número mayor que 0.', 'error'); return; }
-  const d = dosificar(p, fac), xs = insumosDe(p, d);
-  const marc = f.marcados || {}, c = xs.filter(x => marc[x.key]).length;
-  const fin = new Date(), ini = S.mol ? (fechaDe(S.mol.inicio) || fin) : fin;
-  const r = (v, k) => v === null || v === undefined ? '' : +v.toFixed(k);
-  const fila = {
-    id: S.mol ? S.mol.id : nuevoId('mol'), fecha_hora_inicio: ini.toISOString(), fecha_hora_fin: fin.toISOString(),
-    analista: S.u.nombre, usuario: S.u.usuario, lote: String(f.lote || '').trim(),
-    tiempo_programado_min: minutosDe(p), tiempo_real_seg: S.mol ? Math.max(0, Math.round((fin - ini) / 1000)) : '',
-    insumos_confirmados: c + ' de ' + xs.length, observaciones: String(f.obs || '').trim(), molino: String(cfg('molino.nombre', '')),
-    pasta: p.codigo, tipo_pasta: tipoDe(p), nombre_pasta: p.nombre, version_formula: num(p.version) || 1, factor_carga: fac,
-    cantidad_kg: r(d.total, 1), defloculante_kg: r(d.defKg, 2), agua_kg: r(d.agua, 1),
-    insumos_json: JSON.stringify(xs.map(x => ({ nombre: x.nombre, kg: r(x.kg, 2), confirmado: !!marc[x.key] })))
-  };
-  conBoton('bMol', 'Guardando…', async () => {
-    await encolar({ accion: 'agregar', hoja: 'Molienda', fila: fila });
-    S.mol = null;
-    await Local.del('molienda');
-    Alarma.parar();
-    S.ocupado = false;
-    aviso(textoGuardado('Molienda guardada: ' + p.codigo + (fila.lote ? ' · lote ' + fila.lote : '')));
-    S.pila = []; S.vista = 'inicio'; S.p = {}; S.f = {};
-    render();
-  });
-}
-/** Reloj de la molienda: corre en cualquier pantalla y hace sonar la alarma al terminar. */
-function tickMolienda() {
-  if (!S.mol) return;
-  const t = textoRestante();
-  ['molReloj', 'iniReloj'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = t; });
-  const et = document.getElementById('molEt');
-  if (et) et.textContent = restanteMol() > 0 ? 'Molienda en curso · falta' : 'Tiempo cumplido · guarde la molienda';
-  if (!S.mol.sono && restanteMol() <= 0) {
-    S.mol.sono = true;
-    Local.set('molienda', S.mol).catch(() => {});
-    Alarma.sonar('Terminó la molienda de ' + S.mol.pasta);
-  }
-}
-setInterval(tickMolienda, 1000);
 
 /* ---------------- Controles del laboratorio ---------------- */
 function calcular(tipo, f) {
@@ -1267,7 +1523,13 @@ function calcular(tipo, f) {
   if (gi === null || gf === null || gi <= 0) return { valor: null };
   return { valor: +(gf / gi * 100).toFixed(3) };
 }
-function tipoControl() { const p = pastaDe(S.f.pasta); return p ? tipoDe(p) : (S.f.corregir ? tipoReg(S.f.corregir) || 'colado' : 'colado'); }
+const enPruebasMol = () => S.vista === 'molienda' && S.mol && S.mol.etapa === 'pruebas';
+function tipoControl() {
+  if (enPruebasMol()) return S.mol.tipo || 'colado';
+  if (S.f.corregir && tipoReg(S.f.corregir)) return tipoReg(S.f.corregir);
+  const p = pastaDe(S.f.pasta);
+  return p ? tipoDe(p) : (tipoPorCodigo(S.f.pasta) || 'colado');
+}
 function vControl() {
   const f = S.f, tipo = f.tipo, K = CONTROLES[tipo];
   const corr = !!f.corregir, tp = tipoControl();
@@ -1284,7 +1546,16 @@ function vControl() {
   h += '<div><span class="lb" id="lblReuso">Reutilización</span><div class="seg" role="group" aria-labelledby="lblReuso" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
     '<button class="' + (!f.reuso ? 'on' : '') + '" aria-pressed="' + (!f.reuso) + '" style="font-size:13px" onclick="S.f.reuso=false;render()">No · molienda nueva</button>' +
     '<button class="' + (f.reuso ? 'on' : '') + '" aria-pressed="' + (!!f.reuso) + '" style="font-size:13px" onclick="S.f.reuso=true;render()">Sí · pasta reutilizada</button></div></div>';
-  h += '<section class="card">';
+  h += '<section class="card">' + camposControl(f, tipo, corr);
+  if (corr) h += '<div><label class="lb" for="cMot">Motivo de la corrección</label><input class="in" id="cMot" value="' + esc(f.motivo || '') + '" oninput="S.f.motivo=this.value" placeholder="Por qué se corrige"></div>';
+  h += '<button class="btn" id="bControl" onclick="guardarControl()">' + (corr ? 'Guardar corrección' : 'Guardar ' + K.nombre.toLowerCase()) + '</button></section>';
+  h += '<p class="small muted" style="line-height:18px">Al guardar queda marcado si el valor cayó dentro o fuera del límite de ' + tp + ', con la pasta, el lote, la duración de la toma, quién la hizo y si la pasta es reutilizada. Un registro solo se puede corregir el mismo día.</p>';
+  return { t: corr ? 'Corregir ' + K.nombre.toLowerCase() : 'Control suelto', tab: corr ? (admin() ? PESTANA[(S.pila[S.pila.length - 1] || {}).v] || 'registro' : 'hoy') : 'registro', h: h, despues: () => { calc(); CronoV.pintar(); } };
+}
+/** Campos de densidad, viscosidad o residuo, con el resultado y las observaciones (igual que en cisterna). */
+function camposControl(f, tipo, corr) {
+  const K = CONTROLES[tipo];
+  let h = '';
   if (tipo === 'densidad') {
     h += '<div class="g2"><div><label class="lb" for="cTemp">Temperatura (°C)</label><input class="in" id="cTemp" inputmode="decimal" placeholder="27" value="' + esc(f.temp || '') + '" oninput="S.f.temp=this.value"></div>' +
       '<div><label class="lb" for="cGr">Gramos</label><input class="in" id="cGr" inputmode="decimal" placeholder="175,0" value="' + esc(f.gramos || '') + '" oninput="S.f.gramos=this.value;calc()"></div></div>' +
@@ -1305,10 +1576,7 @@ function vControl() {
   }
   h += '<div class="res"><div class="fila sb"><p class="small muted">Resultado</p><span id="resChip"></span></div><div class="fila" style="align-items:baseline;gap:8px;margin-top:3px"><span class="num" id="resVal">—</span><span class="muted" style="font-size:15px">' + K.unidad + '</span><span class="small muted" style="margin-left:auto" id="resExtra"></span></div><p class="small muted" style="margin-top:8px" id="resLim"></p></div>';
   h += '<div><label class="lb" for="cObs">Observaciones</label><textarea class="in" id="cObs" rows="2" placeholder="Opcional" oninput="S.f.obs=this.value">' + esc(f.obs || '') + '</textarea></div>';
-  if (corr) h += '<div><label class="lb" for="cMot">Motivo de la corrección</label><input class="in" id="cMot" value="' + esc(f.motivo || '') + '" oninput="S.f.motivo=this.value" placeholder="Por qué se corrige"></div>';
-  h += '<button class="btn" id="bControl" onclick="guardarControl()">' + (corr ? 'Guardar corrección' : 'Guardar ' + K.nombre.toLowerCase()) + '</button></section>';
-  h += '<p class="small muted" style="line-height:18px">Al guardar queda marcado si el valor cayó dentro o fuera del límite de ' + tp + ', con la pasta, el lote, la duración de la toma, quién la hizo y si la pasta es reutilizada. Un registro solo se puede corregir el mismo día.</p>';
-  return { t: corr ? 'Corregir ' + K.nombre.toLowerCase() : 'Controles del laboratorio', h: h, despues: () => { calc(); CronoV.pintar(); } };
+  return h;
 }
 function cambiarControl(k) { CronoV.reiniciar(true); const x = S.f; S.f = { tipo: k, inicio: new Date().toISOString(), pasta: x.pasta, lote: x.lote, reuso: x.reuso, molienda_id: x.molienda_id }; render(); }
 function cambiarPastaControl(v) {
@@ -1323,7 +1591,7 @@ function cambiarPastaControl(v) {
 const CronoV = {
   t0: null, acum: 0, int: null,
   seg() { return this.acum + (this.t0 ? (Date.now() - this.t0) / 1000 : 0); },
-  enPantalla() { return S.vista === 'control' && S.f && S.f.tipo === 'viscosidad' && !S.f.corregir; },
+  enPantalla() { return (S.vista === 'control' || (S.vista === 'molienda' && S.mol && S.mol.etapa === 'pruebas')) && S.f && S.f.tipo === 'viscosidad' && !S.f.corregir; },
   iniciar() {
     if (this.t0) return;
     this.t0 = Date.now();
@@ -1390,7 +1658,8 @@ function guardarControl() {
   const r = calcular(tipo, f);
   if (r.valor === null) { aviso('Complete los datos del control.', 'error'); return; }
   if (tipo === 'residuo' && num(f.gf) > num(f.gi)) { aviso('Los gramos finales no pueden ser mayores que los iniciales.', 'error'); return; }
-  if (!f.pasta) { aviso('Elija la pasta.', 'error'); return; }
+  const mol = enPruebasMol() ? S.mol : null;
+  if (!mol && !f.pasta) { aviso('Elija la pasta.', 'error'); return; }
   const ev = evaluar(r.valor, tp, tipo);
   const medidas = tipo === 'densidad'
     ? { temperatura_c: num(f.temp) === null ? '' : num(f.temp), gramos: num(f.gramos), densidad: r.valor, densidad_gl: r.gl, humedad_pct: r.hum === null ? '' : r.hum }
@@ -1415,6 +1684,7 @@ function guardarControl() {
     unidad: K.unidad, dentro_limites: ev.estado, duracion_seg: Math.max(0, Math.round((fin - ini) / 1000)), observaciones: String(f.obs || '').trim(),
     reutilizacion: f.reuso ? 'SI' : 'NO', pasta: f.pasta, tipo_pasta: tp, molienda_id: f.reuso ? '' : (f.molienda_id || '')
   }, limites, medidas);
+  if (mol) Object.assign(fila, { pasta: mol.pasta, lote: mol.orden && mol.orden.numero ? String(mol.orden.numero) : '', reutilizacion: 'NO', molienda_id: mol.id, ronda: mol.ronda });
   if (tipo === 'residuo') { fila.tiempo_lavado_seg = cfgNum('tiempos.lavadoSeg', 300); fila.tiempo_secado_seg = cfgNum('tiempos.secadoSeg', 1200); }
   conBoton('bControl', 'Guardando…', async () => {
     await encolar({ accion: 'agregar', hoja: K.hoja, fila: fila });
@@ -1423,6 +1693,7 @@ function guardarControl() {
     CronoV.reiniciar(true);
     S.f = { tipo: tipo, inicio: new Date().toISOString(), pasta: f.pasta, lote: f.lote, reuso: f.reuso, molienda_id: f.molienda_id };
     render();
+    if (mol && ev.estado === 'NO') setTimeout(() => { const el = document.querySelector('.error'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
   });
 }
 
@@ -1555,6 +1826,676 @@ function guardarPrueba() {
   });
 }
 
+/* ================= Molienda: orden → molienda → pruebas → descarga =================
+   S.mol (guardada en el celular) lleva toda la molienda en curso:
+     etapa 'orden'    → foto de la orden de producción, se lee y se revisa (la foto no se guarda)
+     etapa 'molienda' → insumos y temporizador editable (o tiempo anotado a mano)
+     etapa 'pruebas'  → densidad (con humedad), viscosidad y residuo como en cisterna;
+                        «Fuera de límites» anota el ajuste y abre otra ronda; al final, descarga.
+   La fila de «Molienda» se envía al terminar de moler y se actualiza al descargar. */
+const ETAPAS = [['orden', 'Orden'], ['molienda', 'Molienda'], ['pruebas', 'Pruebas']];
+function pasosHtml(etapa) {
+  const i0 = ETAPAS.findIndex(e => e[0] === etapa);
+  return '<ol class="pasos" aria-label="Pasos de la molienda">' + ETAPAS.map((e, i) => '<li class="' + (i < i0 ? 'hecho' : i === i0 ? 'on' : '') + '"' + (i === i0 ? ' aria-current="step"' : '') + '><span class="n">' +
+    (i < i0 ? ic('ok', 'currentColor', 14, 2.4) : i + 1) + '</span><span class="t">' + e[1] + '</span></li>').join('') + '</ol>';
+}
+let tGuardarMol = null;
+function guardarMolLocal(ya) {
+  if (!S.mol) return Promise.resolve();
+  clearTimeout(tGuardarMol);
+  if (ya) return Local.set('molienda', S.mol).catch(() => {});
+  tGuardarMol = setTimeout(() => { Local.set('molienda', S.mol).catch(() => {}); }, 400);
+  return Promise.resolve();
+}
+function nuevaMolSiFalta() {
+  if (!S.mol) S.mol = { id: nuevoId('mol'), creado: new Date().toISOString(), etapa: 'orden', o: null, orden: null, ronda: 1, tramos: [], marcados: {}, obs: '', nAjustes: 0 };
+  return S.mol;
+}
+const etapaTxt = m => !m ? '' : m.etapa === 'orden' ? (m.o ? 'Orden por confirmar' : 'Falta la orden de producción')
+  : m.etapa === 'molienda' ? (tramoAct() && tramoAct().inicio ? (tramoAct().pausa ? 'Molienda en pausa' : 'Moliendo') : (m.tramos.length > 1 ? 'Molienda adicional por iniciar' : 'Lista para moler'))
+  : 'Pruebas · ronda ' + m.ronda;
+
+/* ---------- Temporizador (por tramos: el primero y uno por cada «moler más tiempo») ---------- */
+const tramoAct = () => S.mol && S.mol.tramos && S.mol.tramos.length ? S.mol.tramos[S.mol.tramos.length - 1] : null;
+function pausasSeg(t, ref) {
+  let s = 0;
+  (t.pausas || []).forEach(p => { s += Math.max(0, ((fechaDe(p[1]) || ref) - fechaDe(p[0])) / 1000); });
+  if (t.pausa) s += Math.max(0, (ref - fechaDe(t.pausa)) / 1000);
+  return s;
+}
+function transcurrido(t, ahora) {
+  if (!t || !t.inicio) return 0;
+  const ref = t.fin ? fechaDe(t.fin) : (ahora || new Date());
+  return Math.max(0, (ref - fechaDe(t.inicio)) / 1000 - pausasSeg(t, ref));
+}
+function restanteMol() { const t = tramoAct(); if (!t) return 0; return t.inicio ? Math.ceil(t.seg - transcurrido(t)) : t.seg; }
+function textoRestante() { const r = restanteMol(); return (r < 0 ? '+' : '') + mmssLargo(r); }
+const tiempoTotalMol = m => (m.tramos || []).reduce((a, t) => a + Math.round(transcurrido(t)), 0);
+function finPrevisto() { const t = tramoAct(); return t && t.inicio ? new Date(Date.now() + Math.max(0, restanteMol()) * 1000) : null; }
+function ajustarMin(d) {
+  const t = tramoAct(); if (!t || t.fin) return;
+  t.seg = Math.max(60, t.seg + d * 60);
+  if (restanteMol() > 0) t.sono = false;
+  guardarMolLocal(true); pintarReloj();
+}
+async function iniciarMolienda() {
+  const t = tramoAct(); if (!t) return;
+  Alarma.prep(); pedirPermisoAvisos();
+  t.inicio = new Date().toISOString(); t.pausas = []; t.pausa = null; t.sono = false;
+  await guardarMolLocal(true);
+  aviso('Molienda iniciada: ' + S.mol.pasta + ' · ' + mmssLargo(t.seg) + ' min.');
+  render();
+}
+function pausarMolienda() {
+  const t = tramoAct(); if (!t || !t.inicio || t.fin) return;
+  if (t.pausa) { t.pausas = (t.pausas || []).concat([[t.pausa, new Date().toISOString()]]); t.pausa = null; aviso('La molienda sigue.'); }
+  else { t.pausa = new Date().toISOString(); aviso('Molienda en pausa: el tiempo no corre.'); }
+  guardarMolLocal(true); render();
+}
+function pintarReloj() {
+  const t = tramoAct(); if (!S.mol || !t) return;
+  const $ = id => document.getElementById(id);
+  const txt = t.inicio ? textoRestante() : mmssLargo(t.seg);
+  ['molReloj', 'iniReloj'].forEach(id => { const el = $(id); if (el) el.textContent = txt; });
+  const et = $('molEt');
+  if (et && t.inicio) et.textContent = t.pausa ? 'En pausa · falta' : restanteMol() > 0 ? 'Molienda en curso · falta' : 'Tiempo cumplido · termine o agregue minutos';
+  const ef = $('molFin');
+  if (ef && t.inicio) ef.textContent = 'Empezó a las ' + fHora(t.inicio) + (t.pausa ? ' · en pausa' : ' · termina a las ' + fHora(finPrevisto()));
+}
+/** Corre en cualquier pantalla: actualiza el reloj y hace sonar la alarma al terminar. */
+function tickMolienda() {
+  const t = tramoAct();
+  if (!S.mol || !t || !t.inicio || t.fin) return;
+  pintarReloj();
+  if (!t.pausa && !t.sono && restanteMol() <= 0) {
+    t.sono = true;
+    guardarMolLocal(true);
+    Alarma.sonar('Terminó la molienda de ' + S.mol.pasta);
+  }
+}
+setInterval(tickMolienda, 1000);
+
+/* ---------- Insumos de la orden ---------- */
+function insumosMol(o) {
+  const xs = (o.materias || []).map((x, i) => ({ key: 'm' + i, nombre: x.nombre, det: x.pct === null ? '' : fmt(x.pct, x.pct % 1 ? 1 : 0) + ' %', val: x.kg === null ? '—' : fmt(x.kg, x.kg % 1 ? 1 : 0) + ' kg' }));
+  (o.deflos || []).forEach((d, i) => xs.push({ key: 'd' + i, nombre: d.nombre, det: d.pct === null ? '' : fmt(d.pct, 3) + ' %', val: d.g === null ? '—' : fmt(d.g, 0) + ' g' }));
+  if (o.agua_kg !== null) xs.push({ key: 'agua', nombre: 'Agua', det: o.humedad_pct === null ? '' : fmt(o.humedad_pct, 1) + ' %', val: fmt(o.agua_kg, 0) + ' kg' + (o.agua_cm !== null ? ' · ' + fmt(o.agua_cm, 0) + ' cm' : '') });
+  return xs;
+}
+function insumoHtml(key, nombre, det, val) {
+  const ok = !!(S.mol && S.mol.marcados && S.mol.marcados[key]);
+  return '<label class="insumo' + (ok ? ' ok' : '') + '" id="ins-' + key + '"><input type="checkbox"' + (ok ? ' checked' : '') + ' onchange="marcarInsumo(\'' + key + '\',this.checked)"><span class="nm">' + esc(nombre) + '</span><span class="p">' + det + '</span><span class="k">' + val + '</span></label>';
+}
+function marcarInsumo(key, si) {
+  const m = S.mol; if (!m) return;
+  m.marcados = m.marcados || {};
+  if (si) m.marcados[key] = true; else delete m.marcados[key];
+  const el = document.getElementById('ins-' + key); if (el) el.className = 'insumo' + (si ? ' ok' : '');
+  const xs = insumosMol(m.orden || {}), c = xs.filter(x => m.marcados[x.key]).length;
+  const ec = document.getElementById('molConteo'); if (ec) ec.textContent = c + ' de ' + xs.length;
+  guardarMolLocal();
+}
+
+/* ======================= Pantalla «Molienda» ======================= */
+function vMolienda() {
+  const m = S.mol;
+  if (!m || m.etapa === 'orden') return vOrden();
+  if (m.etapa === 'molienda') return vMoler();
+  return vPruebasMol();
+}
+function cabeceraMol(m, extra) {
+  const o = m.orden || {};
+  return '<section class="card pad14" style="gap:8px"><div class="fila sb wrap" style="gap:8px"><span style="font-size:19px;font-weight:700">' + esc(m.pasta) + '</span>' + chipTipo(m.tipo) + '</div>' +
+    '<p class="small muted">' + [o.numero ? 'Molienda N.º ' + esc(o.numero) : '', o.total_kg !== null && o.total_kg !== undefined ? fmt(o.total_kg, 0) + ' kg' : '', o.fecha ? 'orden del ' + fFechaTxt(o.fecha) : ''].filter(Boolean).join(' · ') + '</p>' + (extra || '') + '</section>';
+}
+function botonCancelar() { return '<button class="btn sutil" onclick="cancelarMolienda()">Cancelar esta molienda</button>'; }
+
+/* ---------- Paso 1: orden de producción ---------- */
+function vOrden() {
+  const m = S.mol;
+  let h = pasosHtml('orden');
+  if (m && m.leyendo) return { t: 'Nueva molienda', h: h + '<section class="card center" style="padding:28px 16px"><div class="cargando" style="padding:0"><span class="giro"></span>Leyendo la orden de producción…</div><p class="small muted">Puede tardar unos segundos. La foto no se guarda: solo los datos que usted confirme.</p></section>' };
+  if (!m || !m.o) {
+    const oculto = 'style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"';
+    h += '<section class="card"><h2>Orden de producción</h2><p class="small muted" style="line-height:18px">Tome una foto de la orden con los materiales a moler. El programa lee el código, los kilos, el agua y el defloculante para que los revise. <b style="color:var(--ink)">La foto no se guarda</b>: solo los datos que usted confirme.</p>' +
+      '<label class="btn" for="fotoCam" role="button">' + ic('camara', '#fff', 20) + 'Tomar foto de la orden</label><input type="file" id="fotoCam" accept="image/*" capture="environment" ' + oculto + ' onchange="fotoOrden(this)">' +
+      '<label class="btn out" for="fotoGal" role="button">Elegir una foto ya tomada</label><input type="file" id="fotoGal" accept="image/*" ' + oculto + ' onchange="fotoOrden(this)">' +
+      '<button class="btn sutil" onclick="ordenManual()">Escribir los datos a mano</button></section>';
+    if (!S.enLinea) h += '<div class="alerta">' + ic('sinred', '#8a6a1f', 18) + '<span>Sin internet no se puede leer la foto. Escriba los datos a mano: al poner el código se llenan con la fórmula guardada.</span></div>';
+    h += '<aside class="nota">' + ic('info', '#5e5048', 20) + '<span>Con la foto: enfoque la hoja completa, de frente y con buena luz. Si la letra del código termina en C es pasta de colado; en T, de torneado.</span></aside>';
+    if (m) h += botonCancelar();
+    return { t: 'Nueva molienda', h: h };
+  }
+  return { t: 'Revisar la orden', h: h + formOrden(m.o) };
+}
+function achicarFoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo abrir la foto.')); };
+    img.src = url;
+  });
+}
+async function fotoOrden(inp) {
+  const file = inp.files && inp.files[0];
+  inp.value = '';
+  if (!file) return;
+  if (navigator.onLine === false) { aviso('Sin internet no se puede leer la foto. Escriba los datos a mano.', 'error'); return; }
+  const m = nuevaMolSiFalta();
+  m.leyendo = true; render();
+  try {
+    const img = await achicarFoto(file);
+    const r = await api('leerOrden', { imagen: img });
+    const x = leerTextoOrden(r.texto || '');
+    m.o = ordenDeLectura(x);
+    aviso(x.codigo || x.leidos ? 'Orden leída. Revise cada dato antes de confirmar.' : 'No se reconoció la orden en la foto. Complete los datos.', x.codigo ? '' : 'error');
+  } catch (e) {
+    aviso((e.sinRed ? 'Sin conexión: ' : 'No se pudo leer la foto: ') + e.message + ' Puede escribir los datos a mano.', 'error');
+  }
+  m.leyendo = false;
+  await guardarMolLocal(true);
+  render(); window.scrollTo(0, 0);
+}
+function ordenManual(codigo) {
+  const m = nuevaMolSiFalta();
+  const p = codigo ? formulaPorCodigo(codigo) : null;
+  m.o = ordenDeFormula(p, null, { lectura: 'manual', tipo: p ? (tipoPorCodigo(p.codigo) || tipoDe(p)) : '' });
+  guardarMolLocal(true); render();
+}
+/* Campos de la orden */
+function oSet(k, v, repintar) {
+  const o = S.mol.o; o[k] = v;
+  if (k === 'codigo') { const t = tipoPorCodigo(v); if (t) o.tipo = t; }
+  if (k === 'total' || k === 'hum') calcAgua(o);
+  if (k === 'agua') { o.cmLeido = false; calcAgua(o, true); }
+  guardarMolLocal();
+  if (repintar) render();
+}
+function oFila(lista, i, k, v) { S.mol.o[lista][i][k] = v; if (lista === 'mat' && k === 'kg') S.mol.o.mat[i].de = 'editado'; guardarMolLocal(); }
+function oAgregar(lista) { S.mol.o[lista].push(lista === 'mat' ? { m: '', p: '', h: '0', kg: '', de: 'editado' } : { n: 'Defloculante', g: '', p: '' }); guardarMolLocal(); render(); }
+function oQuitar(lista, i) { S.mol.o[lista].splice(i, 1); guardarMolLocal(); render(); }
+/** Recalcula el peso a pesar de cada material con el total, su % y su humedad. */
+function oRecalcular() {
+  const o = S.mol.o, t = num(o.total);
+  if (!t) { aviso('Escriba la cantidad total.', 'error'); return; }
+  o.mat.forEach(x => { const p = num(x.p), h = num(x.h) || 0; if (p !== null) { x.kg = txtN(Math.round(t * p / 100 / (1 - h / 100)), 0); x.de = 'calculado'; } });
+  o.def.forEach(d => { const p = num(d.p); if (p !== null) d.g = txtN(Math.round(t * p / 100 * 1000), 0); });
+  calcAgua(o);
+  guardarMolLocal(); render();
+}
+function oFormula() {
+  const o = S.mol.o, p = formulaPorCodigo(o.codigo);
+  if (!p) return;
+  const n = ordenDeFormula(p, o.total || null, { numero: o.numero, fecha: o.fecha, lectura: o.lectura, obs: o.obs });
+  n.tipo = tipoPorCodigo(p.codigo) || tipoDe(p);
+  S.mol.o = n; guardarMolLocal(); render();
+  aviso('Se llenó con la fórmula ' + p.codigo + ' (versión ' + (p.version || 1) + ').');
+}
+function formOrden(o) {
+  const dif = diferenciasFormula(o);
+  const fp = dif ? dif.p : null;
+  let h = '';
+  (o.avisos || []).forEach(a => { h += '<div class="alerta">' + ic('alerta', '#8a6a1f', 18) + '<span>' + esc(a) + '</span></div>'; });
+  const codigos = pastasTodas().map(p => '<option value="' + esc(p.codigo) + '">').join('');
+  h += '<section class="card"><div class="fila sb"><h2>Datos de la orden</h2><span class="chip b">' + (o.lectura === 'foto' ? 'Leída de la foto' : 'Escrita a mano') + '</span></div>' +
+    '<div class="g2"><div><label class="lb" for="oCod">Código de pasta</label><input class="in" id="oCod" list="oCods" autocapitalize="characters" style="font-weight:600" value="' + esc(o.codigo) + '" oninput="oSet(\'codigo\',this.value)" onchange="render()"><datalist id="oCods">' + codigos + '</datalist></div>' +
+    '<div><span class="lb" id="lbTipo">Tipo de pasta</span><div class="seg" role="group" aria-labelledby="lbTipo" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+    TIPOS.map(t => '<button class="' + (o.tipo === t ? 'on' : '') + '" aria-pressed="' + (o.tipo === t) + '" style="font-size:13px" onclick="oSet(\'tipo\',\'' + t + '\',1)">' + (t === 'colado' ? 'Colado' : 'Torneado') + '</button>').join('') + '</div></div></div>' +
+    (tipoPorCodigo(o.codigo) ? '<p class="ayuda" style="margin-top:-6px">Termina en ' + claveTxt(o.codigo).slice(-1) + ': ' + tipoPorCodigo(o.codigo) + '. Se compara con los límites de ' + tipoPorCodigo(o.codigo) + '.</p>' : '<p class="ayuda" style="margin-top:-6px">Elija si es de colado o de torneado: de eso salen los límites.</p>') +
+    '<div class="g2"><div><label class="lb" for="oNum">Molienda N.º</label><input class="in" id="oNum" inputmode="numeric" value="' + esc(o.numero) + '" oninput="oSet(\'numero\',this.value)"></div>' +
+    '<div><label class="lb" for="oFec">Fecha</label><input class="in" id="oFec" type="date" value="' + esc(o.fecha) + '" oninput="oSet(\'fecha\',this.value)" style="font-size:15px"></div></div>' +
+    '<div class="g2"><div><label class="lb" for="oTot">Cantidad total (kg)</label><input class="in" id="oTot" inputmode="decimal" value="' + esc(o.total) + '" oninput="oSet(\'total\',this.value)" onchange="render()"></div>' +
+    '<div><label class="lb" for="oMin">Tiempo de molienda (min)</label><input class="in" id="oMin" inputmode="decimal" value="' + esc(o.tiempo) + '" oninput="oSet(\'tiempo\',this.value)"></div></div>';
+  if (fp) {
+    h += dif.xs.length
+      ? '<div class="caja"><span class="l b">Diferencias con la fórmula ' + esc(fp.codigo) + ' guardada</span>' + dif.xs.map(x => '<span style="display:block;font-size:12px;margin-top:3px">' + esc(x) + '</span>').join('') + '</div>'
+      : '<p class="small muted">Coincide con la fórmula ' + esc(fp.codigo) + ' guardada (versión ' + esc(fp.version || 1) + ').</p>';
+    h += '<button class="btn sutil chico" style="width:100%" onclick="oFormula()">Llenar con la fórmula ' + esc(fp.codigo) + ' guardada</button>';
+  } else if (String(o.codigo || '').trim()) {
+    h += '<p class="small muted">' + esc(o.codigo) + ' no está en las fórmulas guardadas: los datos salen solo de esta orden.</p>';
+  }
+  h += '</section>';
+  // Materias primas
+  const sp = o.mat.reduce((a, x) => a + (num(x.p) || 0), 0), sk = o.mat.reduce((a, x) => a + (num(x.kg) || 0), 0);
+  h += '<section class="card" style="gap:0"><div class="fila sb" style="margin-bottom:6px"><h2>Materias primas</h2><span class="xs muted">' + o.mat.length + '</span></div>' +
+    '<div class="om h"><span>Material</span><span class="r">%</span><span class="r">Hum. %</span><span class="r">Pesar (kg)</span><span></span></div>' +
+    o.mat.map((x, i) => '<div class="om"><input class="in" aria-label="Material ' + (i + 1) + '" value="' + esc(x.m) + '" oninput="oFila(\'mat\',' + i + ',\'m\',this.value)">' +
+      '<input class="in r" aria-label="% de ' + esc(x.m) + '" inputmode="decimal" value="' + esc(x.p) + '" oninput="oFila(\'mat\',' + i + ',\'p\',this.value)">' +
+      '<input class="in r" aria-label="Humedad de ' + esc(x.m) + '" inputmode="decimal" value="' + esc(x.h) + '" oninput="oFila(\'mat\',' + i + ',\'h\',this.value)">' +
+      '<input class="in r b" aria-label="Kilos de ' + esc(x.m) + '" inputmode="decimal" value="' + esc(x.kg) + '" oninput="oFila(\'mat\',' + i + ',\'kg\',this.value)">' +
+      '<button class="x" aria-label="Quitar ' + esc(x.m) + '" onclick="oQuitar(\'mat\',' + i + ')">×</button></div>').join('') +
+    '<div class="om h" style="border-top:1px solid var(--line);padding-top:10px"><span>Total</span><span class="r"' + (o.mat.length && Math.abs(sp - 100) >= 0.05 ? ' style="color:var(--red)"' : '') + '>' + fmt(sp, sp % 1 ? 1 : 0) + '</span><span></span><span class="r">' + fmt(sk, 0) + ' kg</span><span></span></div>' +
+    '<p class="ayuda" style="margin-top:6px">«Pesar» es el peso bruto: con la humedad del material (Caolín Moro 7,1 % → 80 kg netos son 86 kg).</p>' +
+    '<div class="g2" style="margin-top:8px"><button class="btn sutil chico" style="width:100%" onclick="oAgregar(\'mat\')">+ Material</button><button class="btn sutil chico" style="width:100%" onclick="oRecalcular()">Recalcular kilos</button></div></section>';
+  // Defloculantes
+  h += '<section class="card" style="gap:0"><h2 style="margin-bottom:6px">Defloculantes</h2>' +
+    (o.def.length ? '<div class="om od h"><span>Nombre</span><span class="r">Gramos</span><span class="r">%</span><span></span></div>' : '<p class="small muted" style="margin-bottom:6px">Sin defloculante (normal en torneado).</p>') +
+    o.def.map((d, i) => '<div class="om od"><input class="in" aria-label="Defloculante ' + (i + 1) + '" value="' + esc(d.n) + '" oninput="oFila(\'def\',' + i + ',\'n\',this.value)">' +
+      '<input class="in r b" aria-label="Gramos de ' + esc(d.n) + '" inputmode="decimal" value="' + esc(d.g) + '" oninput="oFila(\'def\',' + i + ',\'g\',this.value)">' +
+      '<input class="in r" aria-label="% de ' + esc(d.n) + '" inputmode="decimal" value="' + esc(d.p) + '" oninput="oFila(\'def\',' + i + ',\'p\',this.value)">' +
+      '<button class="x" aria-label="Quitar ' + esc(d.n) + '" onclick="oQuitar(\'def\',' + i + ')">×</button></div>').join('') +
+    '<button class="btn sutil chico" style="width:100%;margin-top:8px" onclick="oAgregar(\'def\')">+ Defloculante</button></section>';
+  // Agua
+  h += '<section class="card"><h2>Agua</h2><div class="g3"><div><label class="lb" for="oHum">Humedad %</label><input class="in" id="oHum" inputmode="decimal" value="' + esc(o.hum) + '" oninput="oSet(\'hum\',this.value)" onchange="render()"></div>' +
+    '<div><label class="lb" for="oAgua">Agua (kg)</label><input class="in b" id="oAgua" inputmode="decimal" value="' + esc(o.agua) + '" oninput="oSet(\'agua\',this.value)" onchange="render()"></div>' +
+    '<div><label class="lb" for="oCm">Tanque (cm)</label><input class="in" id="oCm" inputmode="decimal" value="' + esc(o.cm) + '" oninput="S.mol.o.cm=this.value;S.mol.o.cmLeido=true;guardarMolLocal()"></div></div>' +
+    '<div><label class="lb" for="oRes">Residuo esperado (malla 325)</label><input class="in" id="oRes" value="' + esc(o.residuo) + '" placeholder="4 % a 5 %" oninput="oSet(\'residuo\',this.value)"></div></section>';
+  h += '<div><label class="lb" for="oObs">Observaciones</label><textarea class="in" id="oObs" rows="2" placeholder="Opcional" oninput="oSet(\'obs\',this.value)">' + esc(o.obs) + '</textarea></div>';
+  h += '<button class="btn" id="bOrden" onclick="confirmarOrden()">Confirmar orden y pasar a la molienda</button>';
+  h += '<div class="g2"><button class="btn sutil chico" style="width:100%" onclick="S.mol.o=null;guardarMolLocal(true);render()">Otra foto</button><button class="btn sutil chico" style="width:100%" onclick="cancelarMolienda()">Cancelar</button></div>';
+  h += '<p class="small muted" style="line-height:18px">Lo que confirme aquí queda guardado con la molienda (código, kilos, agua y defloculante). La foto no se guarda.</p>';
+  return h;
+}
+async function confirmarOrden() {
+  const m = S.mol, f = ordenFinal(m.o);
+  if (!f.codigo) { aviso('Escriba el código de la pasta.', 'error'); return; }
+  if (!f.tipo) { aviso('Elija si la pasta es de colado o de torneado.', 'error'); return; }
+  if (!f.total_kg || f.total_kg <= 0) { aviso('Escriba la cantidad total en kilos.', 'error'); return; }
+  if (!f.materias.length) { aviso('Falta al menos una materia prima.', 'error'); return; }
+  if (f.materias.some(x => x.kg === null)) { aviso('Falta el peso de ' + f.materias.find(x => x.kg === null).nombre + '.', 'error'); return; }
+  const p = formulaPorCodigo(f.codigo);
+  const min = f.tiempo_min || minutosDe(p);
+  Object.assign(m, { orden: f, pasta: f.codigo, tipo: f.tipo, nombre: p ? p.nombre : 'Pasta ' + f.codigo, version: p ? (num(p.version) || 1) : '',
+    tramos: [{ inicio: null, seg: Math.round(min * 60), pausas: [] }], etapa: 'molienda', marcados: {} });
+  await guardarMolLocal(true);
+  aviso('Orden confirmada: ' + f.codigo + ' (' + f.tipo + ').');
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- Paso 2: molienda con temporizador ---------- */
+function vMoler() {
+  const m = S.mol, o = m.orden, t = tramoAct(), extra = m.tramos.length > 1;
+  let h = pasosHtml('molienda');
+  h += cabeceraMol(m, '<div class="dl3">' + [['Agua', o.agua_kg === null ? '—' : fmt(o.agua_kg, 0) + ' kg'], ['Tanque', o.agua_cm === null ? '—' : fmt(o.agua_cm, 0) + ' cm'], ['Molienda', fmt(t.seg / 60, t.seg % 60 ? 1 : 0) + ' min']].map(x => '<div><span class="xs muted">' + x[0] + '</span><div class="b" style="font-size:15px">' + x[1] + '</div></div>').join('') + '</div>' +
+    (!t.inicio && !extra ? '<button class="btn-mini" style="align-self:flex-start" onclick="S.mol.etapa=\'orden\';guardarMolLocal(true);render()">Corregir la orden</button>' : ''));
+  // Reloj
+  const botones = '<div class="g4">' + [-5, -1, 1, 5].map(d => '<button class="btn-mini" style="width:100%" onclick="ajustarMin(' + d + ')">' + (d > 0 ? '+' : '−') + Math.abs(d) + ' min</button>').join('') + '</div>';
+  if (!t.inicio) {
+    h += '<section class="reloj"><span class="e">' + (extra ? 'Molienda adicional · ronda ' + m.ronda : 'Tiempo de molienda') + '</span><span class="n" id="molReloj">' + mmssLargo(t.seg) + '</span>' + botones +
+      '<p class="small muted">Ajuste los minutos si esta vez necesita más o menos. También se pueden cambiar mientras muele.</p>' +
+      '<button class="btn" onclick="iniciarMolienda()">' + ic('reloj', '#fff', 18) + (extra ? 'Iniciar molienda adicional' : 'Iniciar molienda') + '</button></section>';
+    h += '<section class="card"><button class="link" style="border:0;padding:0;background:none" onclick="S.f.manual=!S.f.manual;render()"><span class="grow"><span class="lt" style="font-size:15px">No usé el temporizador</span><span class="ls">Anotar solo el tiempo total de molienda</span></span>' + flecha() + '</button>' +
+      (S.f.manual ? '<div class="g2"><div><label class="lb" for="mMan">Tiempo total (min)</label><input class="in" id="mMan" inputmode="decimal" value="' + esc(S.f.minManual || '') + '" oninput="S.f.minManual=this.value"></div><div style="display:flex;align-items:flex-end"><button class="btn" id="bMan" onclick="terminarManual()">Guardar tiempo</button></div></div>' : '') + '</section>';
+  } else {
+    h += '<section class="reloj"><span class="e" id="molEt"></span><span class="n" id="molReloj">' + textoRestante() + '</span><span class="small muted" id="molFin"></span>' + botones +
+      '<div class="g2"><button class="btn out" onclick="pausarMolienda()">' + (t.pausa ? 'Continuar' : 'Pausar') + '</button><button class="btn" id="bMol" onclick="terminarMolienda()">Terminar molienda</button></div></section>';
+  }
+  // Insumos
+  const xs = insumosMol(o), c = xs.filter(x => m.marcados && m.marcados[x.key]).length;
+  if (!extra) h += '<section class="card" style="gap:0"><div class="fila sb"><h2>Insumos de la orden</h2><span class="chip b up" id="molConteo">' + c + ' de ' + xs.length + '</span></div>' +
+    '<p class="small muted" style="margin:5px 0 8px">Marque cada uno al cargarlo al molino.</p>' + xs.map(x => insumoHtml(x.key, x.nombre, x.det, x.val)).join('') + '</section>';
+  else h += resultadosMolHtml(m.id, m.ronda);
+  h += '<div><label class="lb" for="mObs">Observaciones de la molienda</label><textarea class="in" id="mObs" rows="2" placeholder="Lo que pase durante la molienda" oninput="S.mol.obs=this.value;guardarMolLocal()">' + esc(m.obs || '') + '</textarea></div>';
+  h += botonCancelar();
+  h += '<p class="small muted" style="line-height:18px">La molienda en curso sigue contando aunque cierre la app. Cuando se cumple el tiempo suena la alarma.</p>';
+  return { t: 'Molienda', h: h, despues: pintarReloj };
+}
+function filaMolienda(m) {
+  const o = m.orden, t0 = m.tramos[0], tN = tramoAct();
+  const xs = insumosMol(o), marc = m.marcados || {};
+  const r = (v, k) => v === null || v === undefined ? '' : +(+v).toFixed(k);
+  return {
+    id: m.id, fecha_hora_inicio: t0.inicio, fecha_hora_fin: tN.fin || new Date().toISOString(), analista: S.u.nombre, usuario: S.u.usuario,
+    lote: o.numero, tiempo_programado_min: r(t0.seg / 60, 1), tiempo_real_seg: Math.round(transcurrido(t0)),
+    insumos_confirmados: xs.filter(x => marc[x.key]).length + ' de ' + xs.length, observaciones: String(m.obs || '').trim(), molino: String(cfg('molino.nombre', '')),
+    pasta: m.pasta, tipo_pasta: m.tipo, nombre_pasta: m.nombre, version_formula: m.version, factor_carga: '',
+    cantidad_kg: r(o.total_kg, 1), defloculante_kg: o.deflos.length ? r(o.deflos.reduce((a, d) => a + (d.g || 0), 0) / 1000, 3) : '', agua_kg: r(o.agua_kg, 1),
+    insumos_json: JSON.stringify(xs.map(x => ({ nombre: x.nombre, cantidad: x.val, confirmado: !!marc[x.key] }))),
+    orden_numero: o.numero, orden_fecha: o.fecha, orden_lectura: o.lectura, orden_json: JSON.stringify(o),
+    estado: 'en_pruebas', rondas: m.ronda, ajustes: m.nAjustes || 0, tiempo_total_seg: tiempoTotalMol(m), temporizador: t0.manual ? 'anotado' : 'cronometro'
+  };
+}
+async function pasarAPruebas() {
+  const m = S.mol;
+  if (!m.guardada) {
+    await encolar({ accion: 'agregar', hoja: 'Molienda', fila: filaMolienda(m) });
+    m.guardada = true;
+  } else {
+    await encolar({ accion: 'actualizar', hoja: 'Molienda', id: m.id, cambios: { fecha_hora_fin: tramoAct().fin, tiempo_total_seg: tiempoTotalMol(m), observaciones: String(m.obs || '').trim() } });
+  }
+  m.etapa = 'pruebas';
+  await guardarMolLocal(true);
+  Alarma.parar();
+  S.f = { tipo: 'densidad', inicio: new Date().toISOString() };
+  render(); window.scrollTo(0, 0);
+}
+async function terminarMolienda() {
+  const t = tramoAct(); if (!t || !t.inicio) return;
+  if (restanteMol() > 60 && !S.f._seguro) { S.f._seguro = true; aviso('Faltan ' + textoRestante() + '. Toque «Terminar molienda» otra vez para terminar antes.', 'error'); setTimeout(() => { if (S.f) S.f._seguro = false; }, 6000); return; }
+  if (t.pausa) { t.pausas = (t.pausas || []).concat([[t.pausa, new Date().toISOString()]]); t.pausa = null; }
+  t.fin = new Date().toISOString();
+  S.ocupado = true;
+  try { await pasarAPruebas(); } finally { S.ocupado = false; }
+  aviso(textoGuardado('Molienda terminada: ' + mmssLargo(transcurrido(t)) + ' min'));
+}
+async function terminarManual() {
+  const min = num(S.f.minManual);
+  if (min === null || min <= 0 || min > 600) { aviso('Escriba el tiempo total en minutos.', 'error'); return; }
+  const t = tramoAct(), fin = new Date();
+  t.seg = Math.round(min * 60); t.inicio = new Date(fin.getTime() - t.seg * 1000).toISOString(); t.fin = fin.toISOString(); t.pausas = []; t.manual = true; t.sono = true;
+  S.ocupado = true;
+  try { await pasarAPruebas(); } finally { S.ocupado = false; }
+  aviso(textoGuardado('Tiempo de molienda anotado: ' + fmt(min, min % 1 ? 1 : 0) + ' min'));
+}
+async function cancelarMolienda() {
+  if (!S.mol) return;
+  if (!S.f._cancelar) { S.f._cancelar = true; aviso('Toque «Cancelar» otra vez para descartar esta molienda.', 'error'); setTimeout(() => { if (S.f) S.f._cancelar = false; }, 6000); return; }
+  const m = S.mol;
+  if (m.guardada) await encolar({ accion: 'actualizar', hoja: 'Molienda', id: m.id, cambios: { estado: 'cancelada', observaciones: String(m.obs || '').trim() } });
+  S.mol = null;
+  await Local.del('molienda');
+  Alarma.parar();
+  aviso(m.guardada ? 'Molienda cancelada: queda anotada como cancelada.' : 'Molienda descartada.');
+  S.pila = []; S.vista = 'inicio'; S.p = {}; S.f = {};
+  render();
+}
+
+/* ---------- Paso 3: pruebas (como los controles de cisterna) ---------- */
+/** Rondas de pruebas de una molienda, con su ajuste (si hubo). */
+function rondasDe(id) {
+  const ps = [];
+  Object.keys(CONTROLES).forEach(k => filas(k).filter(r => r.molienda_id === id).forEach(r => ps.push({ k: k, r: r })));
+  ps.sort((a, b) => tiempo(a.r) - tiempo(b.r));
+  const as = filas('ajustes').filter(a => a.molienda_id === id).sort((a, b) => tiempo(a) - tiempo(b));
+  const nr = x => num(x) || 1;
+  let max = 1;
+  ps.forEach(x => { max = Math.max(max, nr(x.r.ronda)); });
+  as.forEach(a => { max = Math.max(max, nr(a.ronda)); });
+  if (S.mol && S.mol.id === id) max = Math.max(max, S.mol.ronda);
+  const out = [];
+  for (let n = 1; n <= max; n++) {
+    const xs = ps.filter(x => nr(x.r.ronda) === n), ult = {};
+    xs.forEach(x => { ult[x.k] = x.r; });
+    out.push({ n: n, xs: xs, ult: ult, ajuste: as.find(a => nr(a.ronda) === n) || null });
+  }
+  return out;
+}
+function textoFuera(ult, tipo) {
+  return Object.keys(CONTROLES).filter(k => ult[k] && estadoReg(ult[k]) === 'NO').map(k => {
+    const K = CONTROLES[k], r = ult[k], lim = limite(tipo, k);
+    return K.nombre + ' ' + fmt(r[K.campo], K.dec()) + ' ' + K.unidad + (lim && lim.min !== null ? ' (límite ' + fmt(lim.min, K.dec()) + '–' + fmt(lim.max, K.dec()) + ')' : '');
+  });
+}
+function resultadosMolHtml(id, actual, conCorregir) {
+  const rs = rondasDe(id);
+  const hayAlgo = rs.some(r => r.xs.length || r.ajuste);
+  let h = '<section class="card pad14" style="gap:0"><div class="fila sb"><h2>Resultados de esta molienda</h2><span class="xs muted">' + rs.length + (rs.length === 1 ? ' ronda' : ' rondas') + '</span></div>';
+  if (!hayAlgo) return h + '<p class="small muted" style="padding:10px 0 2px">Todavía no hay pruebas guardadas.</p></section>';
+  rs.forEach(r => {
+    h += '<div class="ronda"><span class="xs b muted up">Ronda ' + r.n + (r.n === actual ? ' · actual' : '') + '</span>';
+    h += r.xs.length ? r.xs.map(x => {
+      const K = CONTROLES[x.k], e = estadoReg(x.r);
+      return '<div class="rl"><span>' + K.nombre + ' <span class="xs muted">' + fHora(fechaReg(x.r)) + '</span></span><span class="v"' + (e === 'NO' ? ' style="color:var(--red)"' : '') + '>' + fmt(x.r[K.campo], K.dec()) + ' ' + K.unidad +
+        (x.k === 'densidad' && num(x.r.humedad_pct) !== null ? ' · ' + fmt(x.r.humedad_pct, 1) + ' %' : '') + '</span>' + chipEstado(e) + chipPend(x.r) +
+        (conCorregir && dia(fechaReg(x.r)) === hoy() ? '<button class="btn-mini" onclick="ir(\'control\',{tipo:\'' + x.k + '\',corregir:' + js(x.r.id) + '})">Corregir</button>' : '') + '</div>';
+    }).join('') : '<p class="small muted" style="padding:4px 0">Sin pruebas en esta ronda.</p>';
+    if (r.ajuste) h += '<div class="aj"><span class="b">Ajuste</span> · ' + esc(r.ajuste.detalle || '') + (r.ajuste.observaciones ? ' · ' + esc(r.ajuste.observaciones) : '') + chipPend(r.ajuste) +
+      (conCorregir && dia(fechaReg(r.ajuste)) === hoy() ? ' <button class="btn-mini" onclick="ir(\'ajuste\',{corregir:' + js(r.ajuste.id) + '})">Corregir</button>' : '') + '</div>';
+    h += '</div>';
+  });
+  return h + '</section>';
+}
+function vPruebasMol() {
+  const m = S.mol, f = S.f, tipo = f.tipo || 'densidad', K = CONTROLES[tipo];
+  if (!f.tipo) f.tipo = tipo;
+  const rs = rondasDe(m.id), act = rs[rs.length - 1] || { ult: {} };
+  let h = pasosHtml('pruebas');
+  h += cabeceraMol(m, '<div class="fila wrap" style="gap:6px"><span class="chip t up">Ronda ' + m.ronda + '</span>' + (m.nAjustes ? '<span class="chip b">' + m.nAjustes + (m.nAjustes === 1 ? ' ajuste' : ' ajustes') + '</span>' : '') + '<span class="xs muted">molida ' + mmssLargo(tiempoTotalMol(m)) + ' min</span></div>');
+  h += '<div class="seg" role="group" aria-label="Prueba a registrar" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+    Object.keys(CONTROLES).map(k => '<button class="' + (tipo === k ? 'on' : '') + '" aria-pressed="' + (tipo === k) + '" onclick="cambiarControl(\'' + k + '\')">' + CONTROLES[k].nombre + (act.ult[k] ? ' ·' + (estadoReg(act.ult[k]) === 'NO' ? '✗' : '✓') : '') + '</button>').join('') + '</div>';
+  h += '<section class="card">' + camposControl(f, tipo, false) + '<button class="btn" id="bControl" onclick="guardarControl()">Guardar ' + K.nombre.toLowerCase() + '</button></section>';
+  h += resultadosMolHtml(m.id, m.ronda);
+  const fuera = textoFuera(act.ult, m.tipo);
+  if (fuera.length) h += '<div class="error"><b>Fuera de límites en la ronda ' + m.ronda + ':</b> ' + esc(fuera.join(' · ')) + '. Anote qué se agrega o cambia y repita las pruebas.</div>';
+  h += '<button class="btn ' + (fuera.length ? 'peligro' : 'sutil') + '" onclick="ir(\'ajuste\')">' + ic('alerta', fuera.length ? '#8d2e1e' : '#5e5048', 18) + 'Fuera de límites · anotar ajuste</button>';
+  h += '<button class="btn" onclick="ir(\'descarga\')">' + ic('tanque', '#fff', 18) + 'Descargar a la cisterna</button>';
+  h += '<p class="small muted" style="line-height:18px">Cada prueba queda guardada con su ronda. Si algo sale fuera de límites, el ajuste (agua, defloculante, materia prima o más tiempo) también se guarda, y las pruebas siguientes son de la ronda nueva.</p>';
+  return { t: 'Pruebas de la molienda', h: h, despues: () => { calc(); CronoV.pintar(); } };
+}
+
+/* ---------- Ajuste por fuera de límites ---------- */
+function vAjuste() {
+  const f = S.f, corr = f.corregir;
+  const m = S.mol;
+  if (!corr && (!m || m.etapa !== 'pruebas')) return { t: 'Ajuste', h: '<div class="vacio">No hay una molienda en pruebas.</div><button class="btn" onclick="ir(\'molienda\')">Ir a la molienda</button>' };
+  const molId = corr ? corr.molienda_id : m.id, ronda = corr ? (num(corr.ronda) || 1) : m.ronda;
+  const o = corr ? ordenDeMol(molId) : m.orden;
+  const tipo = corr ? (corr.tipo_pasta || 'colado') : m.tipo;
+  const rs = rondasDe(molId), r = rs.find(x => x.n === ronda) || { ult: {} };
+  const fuera = textoFuera(r.ult, tipo);
+  let h = '';
+  if (corr) h += '<div class="alerta">' + ic('alerta', '#8a6a1f', 18) + '<span>Corrigiendo el ajuste de las ' + fHora(fechaReg(corr)) + '. Queda el valor original y el motivo en la hoja.</span></div>';
+  h += '<section class="card pad14" style="gap:6px"><div class="fila sb wrap"><span class="b" style="font-size:16px">' + esc(corr ? corr.pasta : m.pasta) + ' · ronda ' + ronda + '</span>' + chipTipo(tipo) + '</div>' +
+    (fuera.length ? '<p class="small" style="color:var(--red);line-height:18px">Fuera de límites: ' + esc(fuera.join(' · ')) + '</p>' : '<p class="small muted">Sin pruebas fuera de límites en esta ronda. Anote igual lo que se agregue.</p>') + '</section>';
+  h += '<section class="card"><h2>Qué se agregó o cambió</h2><p class="small muted" style="margin-top:-4px">Escriba solo lo que se agregó en este ajuste. Deje en blanco lo que no se tocó.</p>';
+  h += '<div class="g2"><div><label class="lb" for="aAgua">Agua agregada (kg)</label><input class="in" id="aAgua" inputmode="decimal" value="' + esc(f.agua) + '" oninput="S.f.agua=this.value;pintarTotales()"></div>' +
+    '<div><label class="lb" for="aMin">Moler más tiempo (min)</label><input class="in" id="aMin" inputmode="decimal" value="' + esc(f.extra) + '" oninput="S.f.extra=this.value"></div></div>';
+  const defs = (o && o.deflos && o.deflos.length) ? o.deflos : [{ nombre: 'Defloculante' }];
+  h += '<div class="g2">' + defs.map((d, i) => '<div><label class="lb" for="aDef' + i + '">' + esc(d.nombre) + ' (g)</label><input class="in" id="aDef' + i + '" inputmode="decimal" value="' + esc(f.def[i] || '') + '" oninput="S.f.def[' + i + ']=this.value;pintarTotales()"></div>').join('') + '</div>';
+  const nombres = o ? o.materias.map(x => x.nombre) : [];
+  h += '<div><span class="lb">Otra materia prima agregada</span>' + f.mat.map((x, i) => '<div class="om od" style="grid-template-columns:minmax(0,1fr) 80px 30px;border-top:0;padding:3px 0">' +
+    '<input class="in" list="aMats" aria-label="Materia prima" value="' + esc(x.n) + '" oninput="S.f.mat[' + i + '].n=this.value;pintarTotales()"><input class="in r" aria-label="Kilos" inputmode="decimal" placeholder="kg" value="' + esc(x.kg) + '" oninput="S.f.mat[' + i + '].kg=this.value;pintarTotales()">' +
+    '<button class="x" aria-label="Quitar" onclick="S.f.mat.splice(' + i + ',1);render()">×</button></div>').join('') +
+    '<datalist id="aMats">' + nombres.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+    '<button class="btn sutil chico" style="width:100%;margin-top:6px" onclick="S.f.mat.push({n:\'\',kg:\'\'});render()">+ Materia prima</button></div>';
+  h += '<div id="ajTot">' + totalesAjusteHtml(o, molId, corr) + '</div>';
+  h += '<div><label class="lb" for="aObs">Observaciones</label><textarea class="in" id="aObs" rows="2" placeholder="Por qué se hizo este ajuste" oninput="S.f.obs=this.value">' + esc(f.obs) + '</textarea></div>';
+  if (corr) h += '<div><label class="lb" for="aMot">Motivo de la corrección</label><input class="in" id="aMot" value="' + esc(f.motivo || '') + '" oninput="S.f.motivo=this.value" placeholder="Por qué se corrige"></div>';
+  h += '<button class="btn" id="bAjuste" onclick="guardarAjuste()">' + (corr ? 'Guardar corrección' : 'Guardar ajuste y repetir pruebas') + '</button></section>';
+  if (!corr) h += '<p class="small muted" style="line-height:18px">Si escribe minutos en «Moler más tiempo», el temporizador vuelve a la molienda; al terminar, siguen las pruebas de la ronda ' + (ronda + 1) + '.</p>';
+  return { t: corr ? 'Corregir ajuste' : 'Ajuste · fuera de límites', h: h, tab: corr ? 'hoy' : 'registro' };
+}
+/** La orden guardada con una molienda (en el celular o en la hoja). */
+function ordenDeMol(id) {
+  if (S.mol && S.mol.id === id) return S.mol.orden;
+  const r = filas('molienda').find(x => x.id === id);
+  try { return r && r.orden_json ? JSON.parse(r.orden_json) : null; } catch (e) { return null; }
+}
+function cambiosAjuste(f, o) {
+  const xs = [];
+  const n = v => num(v);
+  if (n(f.agua)) xs.push({ que: 'Agua', cantidad: n(f.agua), unidad: 'kg' });
+  const defs = (o && o.deflos && o.deflos.length) ? o.deflos : [{ nombre: 'Defloculante' }];
+  defs.forEach((d, i) => { if (n(f.def[i])) xs.push({ que: d.nombre, cantidad: n(f.def[i]), unidad: 'g' }); });
+  f.mat.forEach(x => { if (String(x.n || '').trim() && n(x.kg)) xs.push({ que: String(x.n).trim(), cantidad: n(x.kg), unidad: 'kg' }); });
+  return xs;
+}
+function totalesAjusteHtml(o, molId, corr) {
+  if (!o) return '';
+  const previos = filas('ajustes').filter(a => a.molienda_id === molId && (!corr || a.id !== corr.id));
+  const suma = (que, unidad) => previos.reduce((a, x) => { let cs = []; try { cs = JSON.parse(x.cambios_json || '[]'); } catch (e) { cs = []; } return a + cs.filter(c => igual(c.que, que) && c.unidad === unidad).reduce((b, c) => b + (num(c.cantidad) || 0), 0); }, 0);
+  const ahora = cambiosAjuste(S.f, o);
+  const linea = (nombre, base, unidad) => {
+    const antes = suma(nombre, unidad), nuevo = ahora.filter(c => igual(c.que, nombre) && c.unidad === unidad).reduce((a, c) => a + c.cantidad, 0);
+    if (!antes && !nuevo) return '';
+    const t = (base || 0) + antes + nuevo;
+    return '<div class="res-l"><span class="l">' + esc(nombre) + '</span><span class="v">' + fmt(base || 0, 0) + (antes ? ' + ' + fmt(antes, antes % 1 ? 1 : 0) : '') + (nuevo ? ' + <b>' + fmt(nuevo, nuevo % 1 ? 1 : 0) + '</b>' : '') + ' = ' + fmt(t, t % 1 ? 1 : 0) + ' ' + unidad + '</span></div>';
+  };
+  let h = linea('Agua', o.agua_kg, 'kg');
+  ((o.deflos && o.deflos.length) ? o.deflos : [{ nombre: 'Defloculante', g: 0 }]).forEach(d => { h += linea(d.nombre, d.g, 'g'); });
+  const otros = new Set();
+  ahora.concat(previos.reduce((a, x) => { try { return a.concat(JSON.parse(x.cambios_json || '[]')); } catch (e) { return a; } }, [])).forEach(c => { if (c.unidad === 'kg' && !igual(c.que, 'Agua')) otros.add(String(c.que)); });
+  otros.forEach(n => { const mm = o.materias.find(x => igual(x.nombre, n)); h += linea(n, mm ? mm.kg : 0, 'kg'); });
+  return h ? '<div class="caja" style="display:block"><span class="l b">Cantidades totales con los ajustes</span>' + h + '</div>' : '';
+}
+function pintarTotales() {
+  const el = document.getElementById('ajTot'); if (!el) return;
+  const corr = S.f.corregir, molId = corr ? corr.molienda_id : S.mol.id;
+  el.innerHTML = totalesAjusteHtml(corr ? ordenDeMol(molId) : S.mol.orden, molId, corr);
+}
+function guardarAjuste() {
+  const f = S.f, corr = f.corregir, m = S.mol;
+  const molId = corr ? corr.molienda_id : m.id, o = corr ? ordenDeMol(molId) : m.orden;
+  const cs = cambiosAjuste(f, o), extra = num(f.extra) || 0;
+  if (!cs.length && !extra) { aviso('Anote qué se agregó o cuántos minutos más se muele.', 'error'); return; }
+  if (extra < 0 || extra > 300) { aviso('Los minutos adicionales deben estar entre 1 y 300.', 'error'); return; }
+  const detalle = cs.map(c => c.que + ' +' + fmt(c.cantidad, c.cantidad % 1 ? 1 : 0) + ' ' + c.unidad).concat(extra ? ['molienda +' + fmt(extra, extra % 1 ? 1 : 0) + ' min'] : []).join(' · ');
+  const sumaU = (pred) => { const v = cs.filter(pred).reduce((a, c) => a + c.cantidad, 0); return v ? +v.toFixed(3) : ''; };
+  const datos = {
+    agua_kg: sumaU(c => c.que === 'Agua'), defloculante_g: sumaU(c => c.unidad === 'g'),
+    materia: cs.filter(c => c.unidad === 'kg' && c.que !== 'Agua').map(c => c.que).join(', '), materia_kg: sumaU(c => c.unidad === 'kg' && c.que !== 'Agua'),
+    tiempo_extra_min: extra || '', cambios_json: JSON.stringify(cs), detalle: detalle, observaciones: String(f.obs || '').trim()
+  };
+  if (corr) {
+    if (String(f.motivo || '').trim().length < 5) { aviso('Escriba el motivo de la corrección (al menos 5 caracteres).', 'error'); return; }
+    conBoton('bAjuste', 'Guardando…', async () => {
+      await encolar({ accion: 'editarRegistro', hoja: 'Ajustes', id: corr.id, cambios: datos, motivo: f.motivo });
+      S.ocupado = false;
+      aviso(textoGuardado('Corrección guardada'));
+      atras();
+    });
+    return;
+  }
+  const rs = rondasDe(m.id), r = rs.find(x => x.n === m.ronda) || { ult: {} };
+  const fila = Object.assign({ id: nuevoId('aju'), fecha_hora: new Date().toISOString(), analista: S.u.nombre, usuario: S.u.usuario, molienda_id: m.id,
+    pasta: m.pasta, tipo_pasta: m.tipo, ronda: m.ronda, fuera_de: textoFuera(r.ult, m.tipo).join('; ') }, datos);
+  conBoton('bAjuste', 'Guardando…', async () => {
+    await encolar({ accion: 'agregar', hoja: 'Ajustes', fila: fila });
+    m.ronda += 1; m.nAjustes = (m.nAjustes || 0) + 1;
+    if (extra) { m.tramos.push({ inicio: null, seg: Math.round(extra * 60), pausas: [] }); m.etapa = 'molienda'; }
+    await guardarMolLocal(true);
+    S.ocupado = false;
+    aviso(textoGuardado('Ajuste guardado · ronda ' + m.ronda + (extra ? ': inicie la molienda adicional' : ': repita las pruebas')));
+    S.pila = []; S.vista = 'molienda'; S.p = {}; preparar(); render(); window.scrollTo(0, 0);
+  });
+}
+
+/* ---------- Descarga a la cisterna ---------- */
+function ultimosDeMol(id) {
+  const ult = {};
+  rondasDe(id).forEach(r => Object.keys(r.ult).forEach(k => { ult[k] = r.ult[k]; }));
+  return ult;
+}
+function vDescarga() {
+  const m = S.mol;
+  if (!m || m.etapa !== 'pruebas') return { t: 'Descarga', h: '<div class="vacio">No hay una molienda en pruebas.</div>' };
+  const ult = ultimosDeMol(m.id), f = S.f;
+  const fuera = textoFuera(ult, m.tipo), falta = Object.keys(CONTROLES).filter(k => !ult[k]).map(k => CONTROLES[k].nombre.toLowerCase());
+  let h = cabeceraMol(m, '<div class="dl3">' + [['Rondas', String(m.ronda)], ['Ajustes', String(m.nAjustes || 0)], ['Molida', mmssLargo(tiempoTotalMol(m)) + ' min']].map(x => '<div><span class="xs muted">' + x[0] + '</span><div class="b" style="font-size:15px">' + x[1] + '</div></div>').join('') + '</div>');
+  h += '<section class="card pad14" style="gap:0"><h2 style="margin-bottom:4px">Últimos resultados</h2>' + Object.keys(CONTROLES).map(k => {
+    const K = CONTROLES[k], r = ult[k];
+    return '<div class="rl"><span>' + K.nombre + '</span><span class="v"' + (r && estadoReg(r) === 'NO' ? ' style="color:var(--red)"' : '') + '>' + (r ? fmt(r[K.campo], K.dec()) + ' ' + K.unidad + (k === 'densidad' && num(r.humedad_pct) !== null ? ' · ' + fmt(r.humedad_pct, 1) + ' %' : '') : 'sin registrar') + '</span>' + (r ? chipEstado(estadoReg(r)) : '<span class="chip b up">FALTA</span>') + '</div>';
+  }).join('') + '</section>';
+  if (fuera.length) h += '<div class="error">Se descarga con <b>' + esc(fuera.join(' · ')) + '</b> fuera de límites.</div>';
+  if (falta.length) h += '<div class="alerta">' + ic('alerta', '#8a6a1f', 18) + '<span>Falta registrar: ' + esc(falta.join(', ')) + '.</span></div>';
+  if (fuera.length || falta.length) h += '<div><label class="lb" for="dMot">Por qué se descarga así</label><textarea class="in" id="dMot" rows="2" placeholder="Obligatorio" oninput="S.f.motivo=this.value">' + esc(f.motivo || '') + '</textarea></div>';
+  h += '<div><label class="lb" for="dObs">Observaciones</label><textarea class="in" id="dObs" rows="2" placeholder="Opcional" oninput="S.f.obs=this.value">' + esc(f.obs || '') + '</textarea></div>';
+  h += '<button class="btn" id="bDesc" onclick="confirmarDescarga()">' + ic('tanque', '#fff', 18) + 'Confirmar descarga a la cisterna</button>';
+  h += '<button class="btn sutil" onclick="atras()">Volver a las pruebas</button>';
+  h += '<p class="small muted" style="line-height:18px">Con la descarga se cierra la molienda: queda la hora, quién la descargó, cuántas rondas y ajustes tuvo y cómo salió.</p>';
+  return { t: 'Descargar a la cisterna', h: h, tab: 'registro' };
+}
+function confirmarDescarga() {
+  const m = S.mol, f = S.f, ult = ultimosDeMol(m.id);
+  const fuera = textoFuera(ult, m.tipo), falta = Object.keys(CONTROLES).filter(k => !ult[k]);
+  if ((fuera.length || falta.length) && String(f.motivo || '').trim().length < 5) { aviso('Escriba por qué se descarga así (al menos 5 caracteres).', 'error'); return; }
+  const cambios = {
+    estado: 'descargada', fecha_hora_descarga: new Date().toISOString(), descargada_por: S.u.nombre,
+    rondas: m.ronda, ajustes: m.nAjustes || 0, tiempo_total_seg: tiempoTotalMol(m),
+    resultado_descarga: fuera.length ? 'fuera' : falta.length ? 'incompleto' : 'dentro',
+    obs_descarga: [String(f.motivo || '').trim(), String(f.obs || '').trim()].filter(Boolean).join(' · '),
+    observaciones: String(m.obs || '').trim()
+  };
+  conBoton('bDesc', 'Guardando…', async () => {
+    if (!m.guardada) { await encolar({ accion: 'agregar', hoja: 'Molienda', fila: Object.assign(filaMolienda(m), cambios) }); m.guardada = true; }
+    else await encolar({ accion: 'actualizar', hoja: 'Molienda', id: m.id, cambios: cambios });
+    S.mol = null;
+    await Local.del('molienda');
+    Alarma.parar();
+    S.ocupado = false;
+    aviso(textoGuardado('Descargada a la cisterna: ' + m.pasta + ' · ' + m.ronda + (m.ronda === 1 ? ' ronda' : ' rondas')));
+    S.pila = []; S.vista = 'inicio'; S.p = {}; S.f = {};
+    render(); window.scrollTo(0, 0);
+  });
+}
+
+/* ======================= Registros de hoy (corregir lo del mismo día) ======================= */
+function vHoy() {
+  const d0 = hoy(), mio = r => admin() || igual(r.usuario, S.u.usuario);
+  const ms = filas('molienda').filter(r => dia(r.fecha_hora_inicio || r.fecha_hora_fin) === d0 && mio(r)).sort((a, b) => inicioMol(b) - inicioMol(a));
+  const sueltos = [];
+  Object.keys(CONTROLES).forEach(k => filas(k).filter(r => dia(fechaReg(r)) === d0 && mio(r) && !ms.some(x => x.id === r.molienda_id)).forEach(r => sueltos.push({ k: k, r: r })));
+  sueltos.sort((a, b) => tiempo(b.r) - tiempo(a.r));
+  let h = '<p class="muted" style="font-size:13px;margin:0 2px;line-height:18px">' + (admin() ? 'Registros de hoy de todo el personal.' : 'Sus registros de hoy.') + ' Si un dato quedó mal, «Corregir» lo cambia; queda el valor original y el motivo. Solo se puede hasta el final del día.</p>';
+  h += '<div id="banda" class="bandas">' + bandaHtml() + '</div>';
+  if (S.mol) h += '<button class="link" onclick="ir(\'molienda\')"><span class="ico t">' + ic('molino', '#235f70') + '</span><span class="grow"><span class="lt">Molienda en curso · ' + esc(S.mol.pasta || 'nueva') + '</span><span class="ls">' + esc(etapaTxt(S.mol)) + '</span></span>' + flecha() + '</button>';
+  if (!ms.length && !sueltos.length) return { t: 'Registros de hoy', h: h + '<div class="vacio">Todavía no hay registros de hoy.</div>' };
+  ms.forEach(m => {
+    const est = String(m.estado || '').toLowerCase();
+    h += '<section class="card pad14" style="gap:6px"><div class="fila sb wrap" style="gap:6px"><span class="b" style="font-size:16px">' + esc(pastaMol(m)) + (m.orden_numero ? ' · N.º ' + esc(m.orden_numero) : '') + '</span>' +
+      '<span class="chip ' + (est === 'descargada' ? 'g' : est === 'cancelada' ? 'b' : 't') + ' up">' + (est === 'descargada' ? 'DESCARGADA' : est === 'cancelada' ? 'CANCELADA' : 'EN PRUEBAS') + '</span></div>' +
+      '<p class="small muted">' + fHora(m.fecha_hora_inicio) + ' · ' + esc(m.analista || m.usuario || '') + (num(m.tiempo_total_seg) !== null ? ' · molida ' + mmssLargo(num(m.tiempo_total_seg)) + ' min' : num(m.tiempo_real_seg) !== null ? ' · molida ' + mmssLargo(num(m.tiempo_real_seg)) + ' min' : '') + chipPend(m) + '</p>' +
+      '<button class="btn-mini" style="align-self:flex-start" onclick="ir(\'corrMol\',{id:' + js(m.id) + '})">Corregir datos de la molienda</button></section>';
+    h += resultadosMolHtml(m.id, 0, true);
+  });
+  if (sueltos.length) {
+    h += '<section class="card pad14" style="gap:0"><h2>Controles sueltos</h2>' + sueltos.map(x => {
+      const K = CONTROLES[x.k], e = estadoReg(x.r);
+      return '<div class="rl"><span>' + K.nombre + ' <span class="xs muted">' + fHora(fechaReg(x.r)) + ' · ' + esc(pastaReg(x.r) || '—') + '</span></span><span class="v"' + (e === 'NO' ? ' style="color:var(--red)"' : '') + '>' + fmt(x.r[K.campo], K.dec()) + ' ' + K.unidad + '</span>' + chipEstado(e) +
+        '<button class="btn-mini" onclick="ir(\'control\',{tipo:\'' + x.k + '\',corregir:' + js(x.r.id) + '})">Corregir</button></div>';
+    }).join('') + '</section>';
+  }
+  return { t: 'Registros de hoy', h: h };
+}
+function vCorrMol() {
+  const r = filas('molienda').find(x => x.id === S.p.id);
+  if (!r) return { t: 'Corregir molienda', h: '<div class="vacio">No se encontró la molienda.</div>' };
+  if (dia(r.fecha_hora_inicio || r.fecha_hora_fin) !== hoy()) return { t: 'Corregir molienda', h: '<div class="vacio">Solo se pueden corregir las moliendas de hoy.</div>' };
+  const f = S.f;
+  let h = '<section class="card pad14" style="gap:6px"><div class="fila sb"><span class="b" style="font-size:16px">' + esc(pastaMol(r)) + '</span>' + chipTipo(tipoReg(r) || 'colado') + '</div><p class="small muted">Empezó a las ' + fHora(r.fecha_hora_inicio) + ' · ' + esc(r.analista || '') + '</p></section>';
+  h += '<section class="card"><div class="g2"><div><label class="lb" for="cmNum">Molienda N.º</label><input class="in" id="cmNum" value="' + esc(f.numero) + '" oninput="S.f.numero=this.value"></div>' +
+    '<div><label class="lb" for="cmMin">Tiempo molido (min)</label><input class="in" id="cmMin" inputmode="decimal" value="' + esc(f.min) + '" oninput="S.f.min=this.value"></div></div>' +
+    '<div><label class="lb" for="cmObs">Observaciones</label><textarea class="in" id="cmObs" rows="2" oninput="S.f.obs=this.value">' + esc(f.obs) + '</textarea></div>' +
+    '<div><label class="lb" for="cmMot">Motivo de la corrección</label><input class="in" id="cmMot" value="' + esc(f.motivo) + '" oninput="S.f.motivo=this.value" placeholder="Por qué se corrige"></div>' +
+    '<button class="btn" id="bCorrMol" onclick="guardarCorrMol()">Guardar corrección</button></section>';
+  return { t: 'Corregir molienda', h: h, tab: 'hoy' };
+}
+function guardarCorrMol() {
+  const f = S.f, r = filas('molienda').find(x => x.id === S.p.id);
+  if (!r) return;
+  const min = num(f.min);
+  if (f.min && (min === null || min <= 0)) { aviso('El tiempo debe ser un número de minutos.', 'error'); return; }
+  if (String(f.motivo || '').trim().length < 5) { aviso('Escriba el motivo de la corrección (al menos 5 caracteres).', 'error'); return; }
+  const cambios = { orden_numero: String(f.numero || '').trim(), lote: String(f.numero || '').trim(), observaciones: String(f.obs || '').trim() };
+  if (min !== null) cambios.tiempo_total_seg = Math.round(min * 60);
+  conBoton('bCorrMol', 'Guardando…', async () => {
+    await encolar({ accion: 'editarRegistro', hoja: 'Molienda', id: r.id, cambios: cambios, motivo: f.motivo });
+    S.ocupado = false;
+    aviso(textoGuardado('Corrección guardada'));
+    atras();
+  });
+}
+
+/* ======================= Detalle de una molienda (administrador) ======================= */
+function vDetalleMol() {
+  const r = filas('molienda').find(x => x.id === S.p.id);
+  if (!r) return { t: 'Molienda', h: '<div class="vacio">No se encontró la molienda.</div>' };
+  let o = null; try { o = r.orden_json ? JSON.parse(r.orden_json) : null; } catch (e) { o = null; }
+  const est = String(r.estado || '').toLowerCase();
+  let h = '<section class="card pad14" style="gap:8px"><div class="fila sb wrap" style="gap:8px"><span style="font-size:19px;font-weight:700">' + esc(pastaMol(r)) + '</span>' + chipTipo(tipoReg(r) || 'colado') + '</div>' +
+    '<p class="small muted">' + fFechaHora(r.fecha_hora_inicio) + ' · ' + esc(r.analista || r.usuario || '') + (r.orden_numero || loteReg(r) ? ' · Molienda N.º ' + esc(r.orden_numero || loteReg(r)) : '') + '</p>' +
+    dl3([['Cantidad', num(r.cantidad_kg) !== null ? fmt(r.cantidad_kg, 0) + ' kg' : '—'], ['Molida', num(r.tiempo_total_seg) !== null ? mmssLargo(num(r.tiempo_total_seg)) + ' min' : num(r.tiempo_real_seg) !== null ? mmssLargo(num(r.tiempo_real_seg)) + ' min' : '—'], ['Estado', est ? est.replace('_', ' ') : '—']]) +
+    (est === 'descargada' ? '<p class="small muted">Descargada ' + fFechaHora(r.fecha_hora_descarga) + ' por ' + esc(r.descargada_por || '') + ' · ' + esc(r.rondas || 1) + ' rondas · ' + esc(r.ajustes || 0) + ' ajustes · resultado ' + esc(r.resultado_descarga || '—') + (r.obs_descarga ? ' · ' + esc(r.obs_descarga) : '') + '</p>' : '') +
+    (r.observaciones ? '<p class="small">' + esc(r.observaciones) + '</p>' : '') + '</section>';
+  if (o) {
+    h += '<section class="card" style="padding:0;overflow:hidden;gap:0"><div class="dos" style="background:var(--green)"><span style="color:#fff">Orden (' + esc(o.lectura === 'foto' ? 'leída de la foto' : 'escrita a mano') + ')</span><span style="color:#fff" class="r">%</span><span style="color:#fff" class="r">Pesado</span></div>' +
+      o.materias.map(x => '<div class="dos"><span>' + esc(x.nombre) + '</span><span class="r">' + fmt(x.pct, x.pct !== null && x.pct % 1 ? 1 : 0) + '</span><span class="r b">' + fmt(x.kg, x.kg !== null && x.kg % 1 ? 1 : 0) + ' kg</span></div>').join('') +
+      o.deflos.map(d => '<div class="dos"><span>' + esc(d.nombre) + '</span><span class="r">' + fmt(d.pct, 3) + '</span><span class="r b">' + fmt(d.g, 0) + ' g</span></div>').join('') +
+      '<div class="dos" style="background:var(--bg)"><span>Agua · humedad ' + fmt(o.humedad_pct, 1) + ' %</span><span></span><span class="r b">' + fmt(o.agua_kg, 0) + ' kg</span></div></section>';
+  }
+  h += resultadosMolHtml(r.id, 0, false);
+  return { t: 'Molienda ' + esc(pastaMol(r)), h: h };
+}
+
 /* ---------------- Revisión ---------------- */
 function vRevision() {
   let h = '<button class="link" style="padding:16px" onclick="ir(\'datos\')"><span class="ico t" style="width:46px;height:46px">' + ic('grafico', '#235f70', 24) + '</span><span class="grow"><span class="lt" style="font-size:17px">Visualización de datos</span><span class="ls">Histograma, tendencia y tablero con promedio, desviación y Cp/Cpk</span></span>' + flecha() + '</button>';
@@ -1602,12 +2543,13 @@ function vTipo() {
 /* ---------------- Historial de moliendas ---------------- */
 function vMoliendas() {
   const ms = moliendas();
-  if (!ms.length) return { t: 'Historial de moliendas', h: '<div class="vacio">Sin moliendas todavía.</div><button class="btn" onclick="ir(\'molienda\')">Registrar molienda</button>' };
+  if (!ms.length) return { t: 'Historial de moliendas', h: '<div class="vacio">Sin moliendas todavía.</div><button class="btn" onclick="ir(\'molienda\')">Nueva molienda</button>' };
   let h = '<section class="card pad14" style="gap:0"><div class="fila sb"><h2>Moliendas</h2><span class="xs muted">' + ms.length + '</span></div>';
   h += ms.slice(0, 150).map(m => {
     const tr = num(m.tiempo_real_seg), kg = num(m.cantidad_kg);
-    return '<div class="reg"><span class="f">' + fFechaHora(m.fecha_hora_inicio) + '</span><span class="n" style="font-weight:600">' + esc(pastaMol(m) || '—') + (loteReg(m) ? ' · lote ' + esc(loteReg(m)) : '') + '</span><span class="v">' + (kg !== null ? fmt(kg, 0) + ' kg' : '') + '</span>' +
-      '<span class="d">' + esc(m.analista || m.usuario || '') + (tr !== null ? ' · ' + mmssLargo(tr) + ' min' : '') + (m.insumos_confirmados ? ' · insumos ' + esc(m.insumos_confirmados) : '') + (num(m.factor_carga) !== null && num(m.factor_carga) !== 1 ? ' · factor ' + fmt(m.factor_carga, 2) : '') + (m.version_formula ? ' · fórmula v' + esc(m.version_formula) : '') + chipPend(m) + (m.observaciones ? ' · ' + esc(String(m.observaciones).slice(0, 90)) : '') + '</span></div>';
+    const est = String(m.estado || '').toLowerCase(), na = num(m.ajustes) || 0;
+    return '<div class="reg" style="cursor:pointer" role="button" tabindex="0" onclick="ir(\'detalleMol\',{id:' + js(m.id) + '})"><span class="f">' + fFechaHora(m.fecha_hora_inicio) + '</span><span class="n" style="font-weight:600">' + esc(pastaMol(m) || '—') + (m.orden_numero ? ' · N.º ' + esc(m.orden_numero) : loteReg(m) ? ' · lote ' + esc(loteReg(m)) : '') + '</span><span class="v">' + (kg !== null ? fmt(kg, 0) + ' kg' : '') + '</span>' +
+      '<span class="d">' + (est ? '<span class="chip ' + (est === 'descargada' ? 'g' : 'b') + ' up">' + esc(est.replace('_', ' ')) + '</span>' : '') + (na ? '<span class="chip ' + (String(m.resultado_descarga) === 'fuera' ? 'r' : 'b') + '">' + na + (na === 1 ? ' ajuste' : ' ajustes') + '</span>' : '') + esc(m.analista || m.usuario || '') + (tr !== null ? ' · ' + mmssLargo(num(m.tiempo_total_seg) !== null ? num(m.tiempo_total_seg) : tr) + ' min' : '') + (m.insumos_confirmados ? ' · insumos ' + esc(m.insumos_confirmados) : '') + (num(m.factor_carga) !== null && num(m.factor_carga) !== 1 ? ' · factor ' + fmt(m.factor_carga, 2) : '') + (m.version_formula ? ' · fórmula v' + esc(m.version_formula) : '') + chipPend(m) + (m.observaciones ? ' · ' + esc(String(m.observaciones).slice(0, 90)) : '') + '</span></div>';
   }).join('') + '</section>';
   return { t: 'Historial de moliendas', h: h };
 }
@@ -1835,7 +2777,7 @@ function descargarCSV() {
 /* ---------------- Parámetros ---------------- */
 function vParametros() {
   const fila = (onclick, icono, t, s, extra) => '<button class="link" onclick="' + onclick + '"><span class="ico t">' + ic(icono, '#235f70') + '</span><span class="grow"><span class="lt">' + t + '</span><span class="ls">' + s + '</span></span>' + (extra || flecha()) + '</button>';
-  let h = '<p class="muted" style="font-size:13px;margin:0 2px">Sesión de ' + esc(S.u.nombre) + ' · ' + (admin() ? 'administrador' : 'analista') + '</p>';
+  let h = '<p class="muted" style="font-size:13px;margin:0 2px">Sesión de ' + esc(S.u.nombre) + ' · ' + (admin() ? 'administrador' : 'operador') + '</p>';
   const np = pendientes().length, ne = conError().length;
   if (admin()) {
     h += fila("ir('editLimites')", 'limites', 'Edición de límites', 'Colado y torneado por separado');
@@ -1849,14 +2791,14 @@ function vParametros() {
   if (admin()) h += fila("ir('config')", 'engranaje', 'Configuración general', 'Molienda ' + fmt(cfgNum('tiempos.moliendaMin', 30), 0) + ' min · lavado ' + fmt(cfgNum('tiempos.lavadoSeg', 300), 0) + ' s · secado ' + fmt(cfgNum('tiempos.secadoSeg', 1200), 0) + ' s · picnómetro ' + fmt(cfgNum('densidad.volumenPicnometro', 100), 0) + ' mL');
   h += fila('pedirAvisos()', 'alerta', 'Avisos al celular', 'Notificación cuando termina un cronómetro y nadie para la alarma en ' + fmt(cfgNum('alarma.esperaAvisoSeg', 15), 0) + ' s',
     avisosPermitidos() ? '<span class="chip b up">ACTIVADOS</span>' : '<span class="chip a up">ACTIVAR</span>');
-  h += fila("ir('tabla')", 'hoja', 'Tablas de conversión', 'Densidad y humedad');
-  h += fila("ir('dosif')", 'lista', 'Dosificación de materias primas', 'Ver la receta ya convertida a kilos');
+  if (admin()) h += fila("ir('tabla')", 'hoja', 'Tablas de conversión', 'Densidad y humedad');
+  if (admin()) h += fila("ir('dosif')", 'lista', 'Dosificación de materias primas', 'Ver la receta ya convertida a kilos');
   if (admin()) h += '<a class="link" href="' + URL_HOJA + '" target="_blank" rel="noopener"><span class="ico t">' + ic('hoja', '#235f70') + '</span><span class="grow"><span class="lt">Abrir la hoja de cálculo</span><span class="ls">«Pruebas Molinos» en Google Sheets</span></span>' + flecha() + '</a>';
-  h += fila("ir('estado')", 'reloj', 'Estado del servicio', 'Versión, pestañas y cuántos ensayos hay en cada una', S.d && S.d.version ? '<span class="xs muted">' + esc(S.d.version) + '</span>' : null);
+  if (admin()) h += fila("ir('estado')", 'reloj', 'Estado del servicio', 'Versión, pestañas y cuántos ensayos hay en cada una', S.d && S.d.version ? '<span class="xs muted">' + esc(S.d.version) + '</span>' : null);
   if (admin()) h += fila('instalar()', 'instalar', 'Instalar o verificar pestañas', 'Crea las que falten y repara los encabezados');
   h += fila("ir('clave')", 'candado', 'Cambiar mi contraseña', 'Al menos 6 caracteres');
   h += '<button class="btn peligro" style="margin-top:6px" onclick="salir()">' + ic('salir', '#8d2e1e', 19) + (S.equipo ? 'Cerrar sesión y olvidar este celular' : 'Cerrar sesión') + '</button>';
-  h += '<aside class="nota">' + ic('info', '#5e5048', 20) + '<span>Cada cambio de límite o de fórmula queda guardado con quién lo hizo, cuándo y por qué, y el valor anterior se conserva.</span></aside>';
+  h += '<aside class="nota">' + ic('info', '#5e5048', 20) + '<span>' + (admin() ? 'Cada cambio de límite o de fórmula queda guardado con quién lo hizo, cuándo y por qué, y el valor anterior se conserva. Los operadores solo registran y corrigen lo del mismo día; los resultados y el historial los ven los administradores.' : 'Los resultados y el historial los revisan los administradores. Usted puede corregir sus registros del mismo día en la pestaña Hoy.') + '</span></aside>';
   return { t: 'Edición de parámetros', h: h };
 }
 function pedirAvisos() {
@@ -2176,12 +3118,14 @@ function cambiarMiClave() {
 function resumenItem(it) {
   if (it.accion === 'agregar') {
     const f = it.fila || {};
-    if (it.hoja === 'Molienda') return ['Molienda · ' + (f.pasta || ''), (f.lote ? 'lote ' + f.lote + ' · ' : '') + fmt(f.cantidad_kg, 0) + ' kg'];
+    if (it.hoja === 'Molienda') return ['Molienda · ' + (f.pasta || ''), (f.orden_numero ? 'N.º ' + f.orden_numero + ' · ' : '') + fmt(f.cantidad_kg, 0) + ' kg'];
+    if (it.hoja === 'Ajustes') return ['Ajuste · ' + (f.pasta || '') + ' · ronda ' + (f.ronda || 1), String(f.detalle || '').slice(0, 80)];
     if (it.hoja === 'Pruebas') return ['Prueba de ' + (f.tipo_pasta || '') + ' · ' + (f.prueba || ''), (f.pasta || '') + ' · ' + String(f.resultado || '').slice(0, 60)];
     const K = CONTROLES[TABLA_DE[it.hoja]];
     return K ? [K.nombre + ' · ' + fmt(f[K.campo], K.dec()) + ' ' + K.unidad, (f.pasta || 'sin pasta') + (f.lote ? ' · lote ' + f.lote : '') + (f.dentro_limites === 'SI' ? ' · dentro' : f.dentro_limites === 'NO' ? ' · fuera' : '')] : [it.hoja, ''];
   }
   if (it.accion === 'editarRegistro') return ['Corrección de ' + String(it.hoja || '').toLowerCase(), 'Motivo: ' + (it.motivo || '')];
+  if (it.accion === 'actualizar') { const c = it.cambios || {}; return ['Molienda · ' + (c.estado === 'descargada' ? 'descarga a la cisterna' : c.estado === 'cancelada' ? 'cancelada' : 'tiempo de molienda'), c.estado === 'descargada' ? (c.rondas || 1) + ' rondas · ' + (c.ajustes || 0) + ' ajustes · ' + (c.resultado_descarga || '') : (c.tiempo_total_seg ? mmssLargo(c.tiempo_total_seg) + ' min' : '')]; }
   return [it.accion, ''];
 }
 const instalada = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -2241,8 +3185,9 @@ function vEstado() {
 
 const VISTAS = {
   inicio: vInicio, consulta: vConsulta, limites: vLimites, historial: vHistorial, dosif: vDosif,
-  registro: vRegistro, molienda: vMolienda, control: vControl, pruebas: vPruebas,
-  revision: vRevision, datos: vDatos, tipo: vTipo, moliendas: vMoliendas,
+  registro: vRegistro, molienda: vMolienda, control: vControl, pruebas: vPruebas, ajuste: vAjuste, descarga: vDescarga,
+  hoy: vHoy, corrMol: vCorrMol,
+  revision: vRevision, datos: vDatos, tipo: vTipo, moliendas: vMoliendas, detalleMol: vDetalleMol,
   parametros: vParametros, editPasta: vEditPasta, editLimites: vEditLimites, config: vConfig, tabla: vTabla,
   usuarios: vUsuarios, clave: vClave, estado: vEstado, envios: vEnvios
 };
@@ -2254,6 +3199,15 @@ const VISTAS = {
   try {
     eq = await Local.get('equipo'); u = await Local.get('usuario');
     S.mol = (await Local.get('molienda')) || null;
+    if (S.mol && !S.mol.etapa) {
+      // Molienda empezada con la versión anterior de la app: sigue contando con el temporizador nuevo.
+      const v = S.mol, tp = tipoPorCodigo(v.pasta) || 'colado';
+      S.mol = { id: v.id || nuevoId('mol'), creado: v.inicio, etapa: 'molienda', o: null, ronda: 1, nAjustes: 0, marcados: {}, obs: v.obs || '',
+        pasta: v.pasta, tipo: tp, nombre: '', version: v.version || '',
+        orden: { codigo: v.pasta, tipo: tp, numero: v.lote || '', fecha: '', total_kg: null, humedad_pct: null, agua_kg: null, agua_cm: null,
+          tiempo_min: v.seg / 60, residuo: '', materias: [], deflos: [], lectura: 'anterior', observaciones: '' },
+        tramos: [{ inicio: v.inicio, seg: v.seg, pausas: [], sono: !!v.sono }] };
+    }
     await leerCola();
     Envios.ultimo = (await Local.get('ultimoEnvio')) || '';
     if (!EN_GOOGLE && SERVICIO_LISTO) await Local.set('servicio', URL_SERVICIO);
